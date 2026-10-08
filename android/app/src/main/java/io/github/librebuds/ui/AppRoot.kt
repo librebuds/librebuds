@@ -19,6 +19,7 @@ import io.github.librebuds.LibreBudsApp
 import io.github.librebuds.R
 import io.github.librebuds.beacon.BeaconScanner
 import io.github.librebuds.companion.AssociationStore
+import io.github.librebuds.companion.disambiguatedLabels
 import io.github.librebuds.popup.PopupPresenter
 import io.github.librebuds.popup.artFor
 import io.github.librebuds.popup.demoPopupModel
@@ -35,7 +36,7 @@ import io.github.librebuds.ui.theme.DesignSystem
 import io.github.librebuds.ui.theme.LibreBudsTheme
 
 /**
- * Top-level navigation over a [BackStack]: onboarding once, then the list of known pairs as the root,
+ * Top-level navigation over a [BackStack]: onboarding once, then the list of connected pairs as the root,
  * with a pair's device screen, settings and multipoint on top. Back pops one screen and leaves the
  * app from the list. The app starts on the list; only when opened for a pair from the notification
  * or island ([launchAddress]) does it open that pair, with the list below it.
@@ -69,14 +70,25 @@ fun AppRoot(
     val profileOf = { id: String -> registry.profiles.firstOrNull { it.id == id } }
     val pairs = pairRows(detection, ui.state, showDemo, profileOf)
     val rowOf = { address: String -> pairs.firstOrNull { it.address.equals(address, ignoreCase = true) } }
+    val labels = disambiguatedLabels(detection.buds)
+    // A paired pair that is not listed (not connected right now) still keeps its open screen, as LibrePods
+    // keeps its settings screen with a "not connected" state; only an unpaired one closes it.
+    val knownOf = { address: String ->
+        rowOf(address) ?: detection.buds.firstOrNull { it.address.equals(address, ignoreCase = true) }?.let { bud ->
+            val profile = profileOf(bud.profileId)
+            PairRow(bud.address, bud.name, bud.model, connected = false, battery = null, label = labels[bud.address] ?: bud.name,
+                art = profile?.art ?: "generic", profileId = profile?.id)
+        }
+    }
     var stack by rememberSaveable(stateSaver = BackStackSaver) {
         // Opened for a pair (notification, island): straight into it, with the list below.
-        val launched = launchAddress?.let(rowOf)?.let { Route.Device(it.address, it.name) }
+        val launched = launchAddress?.let(knownOf)?.let { Route.Device(it.address, it.name) }
         mutableStateOf(BackStack.initial(preferences.onboardingDone, launched))
     }
     // The pair of the open device screen, else the one the app would start on (Settings' companion row).
-    val selected = stack.device?.let { rowOf(it.address) }
-        ?: chooseStartPair(pairs, detection.lastConnectedAt, ui.state)?.let(rowOf)
+    val selected = stack.device?.let { knownOf(it.address) }
+        ?: chooseStartPair(pairs.filter { it.address != DEMO_ADDRESS }, detection.lastConnectedAt, ui.state)?.let(rowOf)
+        ?: lastUsedPaired(detection.buds, detection.lastConnectedAt, ui.state)?.let { knownOf(it.address) }
     var companionLinked by remember { mutableStateOf(AssociationStore(context).known()) }
     // Keeps each open screen's saved state (scroll position) while a screen above it shows; dropped
     // once the screen is popped.
@@ -96,7 +108,7 @@ fun AppRoot(
     }
     // A pair that is gone (unpaired, demo mode turned off) closes its screen when it is on top.
     val shownDevice = stack.top as? Route.Device
-    val shownGone = shownDevice != null && detection.settled && rowOf(shownDevice.address) == null
+    val shownGone = shownDevice != null && detection.settled && knownOf(shownDevice.address) == null
     LaunchedEffect(shownGone) {
         if (shownGone) goBack()
     }
@@ -106,7 +118,7 @@ fun AppRoot(
     val titleOf: @Composable (Route) -> String = { route ->
         when (route) {
             Route.Home, Route.Onboarding -> homeTitle
-            is Route.Device -> rowOf(route.address)?.label ?: route.name
+            is Route.Device -> knownOf(route.address)?.label ?: route.name
             Route.Settings -> stringResource(R.string.settings)
             Route.Multipoint -> stringResource(R.string.section_multipoint)
         }
@@ -120,12 +132,14 @@ fun AppRoot(
                 Route.Home -> HomeScreen(
                     pairs = pairs,
                     permissionMissing = detection.permissionMissing,
+                    settled = detection.settled,
+                    anyPaired = detection.buds.isNotEmpty(),
                     onOpen = { pair -> stack = stack.push(Route.Device(pair.address, pair.name)) },
                     onOpenSettings = { stack = stack.push(Route.Settings) }
                 )
                 is Route.Device -> {
                     // Before detection read the pair again (or for the frame before a gone pair closes).
-                    val pair = rowOf(top.address) ?: PairRow(top.address, top.name, model = null, connected = false, battery = null)
+                    val pair = knownOf(top.address) ?: PairRow(top.address, top.name, model = null, connected = false, battery = null)
                     DeviceScreen(
                         viewModel = viewModel,
                         settingsViewModel = settingsViewModel,

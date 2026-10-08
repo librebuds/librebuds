@@ -8,7 +8,6 @@ import io.github.librebuds.state.BudsState
 import io.github.librebuds.state.LinkState
 import io.github.librebuds.state.DEMO_ADDRESS
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -33,48 +32,30 @@ class PairsTest {
 
         assertTrue(row.connected)
         assertEquals("L 80% · R 70% · Case 60%", row.battery)
-        assertFalse(row.greyed)
     }
 
     @Test
-    fun disconnectedRowIsGreyedWithoutBattery() {
+    fun aPairedButDisconnectedPairIsNotListed() {
+        // The controller's last pair, with a stored battery, but no link and nothing connected to the phone.
         val state = BudsState(link = LinkState.DISCONNECTED, address = address, battery = battery, updatedAtMillis = 2_000L)
-
-        val row = pairRows(detection(connected = false), state, showDemo = false, profileOf = noProfiles).single()
-
-        assertTrue(!row.connected)
-        assertTrue(row.greyed)
-        assertNull(row.battery)
+        assertTrue(pairRows(detection(connected = false), state, showDemo = false, profileOf = noProfiles).isEmpty())
     }
 
     @Test
-    fun takenOverByAnotherDeviceIsTreatedAsNotConnected() {
+    fun takenOverWithoutTheEarbudsOnThePhoneIsNotListed() {
         val state = BudsState(link = LinkState.TAKEN_OVER, address = address, battery = battery, updatedAtMillis = 3_000L)
-
-        val row = pairRows(detection(connected = false), state, showDemo = false, profileOf = noProfiles).single()
-
-        assertTrue(!row.connected)
-        assertTrue(row.greyed)
+        assertTrue(pairRows(detection(connected = false), state, showDemo = false, profileOf = noProfiles).isEmpty())
+        // Still connected to the phone (another device holds the control channel): listed, without battery.
+        val row = pairRows(detection(connected = true), state, showDemo = false, profileOf = noProfiles).single()
+        assertTrue(row.connected)
         assertNull(row.battery)
     }
 
     @Test
-    fun disconnectedRowWithNothingKnownYetShowsNoBattery() {
-        val state = BudsState(link = LinkState.DISCONNECTED, address = address, battery = null, updatedAtMillis = null)
-
-        val row = pairRows(detection(connected = false), state, showDemo = false, profileOf = noProfiles).single()
-
-        assertNull(row.battery)
-    }
-
-    @Test
-    fun aBudTheControllerNeverHeldHasNoLastKnownDataEvenIfAnotherPairsStateCarriesATimestamp() {
-        // state tracks a different address; its battery/updatedAtMillis must not leak onto this row.
-        val state = BudsState(link = LinkState.CONNECTED, address = "11:22:33:44:55:66", battery = battery, updatedAtMillis = 4_000L)
-
-        val row = pairRows(detection(connected = false), state, showDemo = false, profileOf = noProfiles).single()
-
-        assertNull(row.battery)
+    fun noPairedFreeBudsMeansAnEmptyList() {
+        val none = Detection(buds = emptyList(), connected = emptySet(), permissionMissing = false)
+        assertTrue(pairRows(none, BudsState(), showDemo = false, profileOf = noProfiles).isEmpty())
+        assertTrue(pairRows(none, BudsState(link = LinkState.CONNECTED, address = address), showDemo = false, profileOf = noProfiles).isEmpty())
     }
 
     @Test
@@ -97,21 +78,21 @@ class PairsTest {
     private val c = "CC:CC:CC:CC:CC:CC"
 
     @Test
-    fun startPairIsNoneWithoutPairedFreeBuds() {
+    fun startPairIsNoneWithAnEmptyList() {
         assertNull(chooseStartPair(emptyList(), emptyMap(), BudsState()))
     }
 
     @Test
-    fun startPairPrefersAConnectedPairOverTheLastUsedOne() {
-        val pairs = listOf(row(a, connected = false), row(b, connected = true))
-        val lastUsedA = BudsState(link = LinkState.DISCONNECTED, address = a)
-        assertEquals(b, chooseStartPair(pairs, mapOf(a to 900L, b to 100L), lastUsedA))
+    fun startPairPrefersAConnectedRowOverTheDemoRow() {
+        val pairs = listOf(row(DEMO_ADDRESS, connected = false), row(b, connected = true))
+        assertEquals(b, chooseStartPair(pairs, emptyMap(), BudsState()))
     }
 
     @Test
     fun startPairAmongSeveralConnectedIsTheMostRecentlyConnected() {
         val pairs = listOf(row(a, true), row(b, true), row(c, true))
         assertEquals(c, chooseStartPair(pairs, mapOf(a to 1L, b to 2L, c to 3L), BudsState()))
+        assertEquals(a, chooseStartPair(pairs, emptyMap(), BudsState()))
     }
 
     @Test
@@ -126,24 +107,20 @@ class PairsTest {
     }
 
     @Test
-    fun startPairWithNoneConnectedIsTheLastUsed() {
-        val pairs = listOf(row(a, false), row(b, false), row(c, false))
-        assertEquals(a, chooseStartPair(pairs, mapOf(b to 5L, c to 9L), BudsState(link = LinkState.DISCONNECTED, address = a.lowercase())))
-    }
-
-    @Test
-    fun startPairWithNoneConnectedAndNoLastUsedIsTheMostRecentlyConnectedThenTheFirst() {
-        val pairs = listOf(row(a, false), row(b, false), row(c, false))
-        assertEquals(b, chooseStartPair(pairs, mapOf(b to 5L, c to 2L), BudsState()))
-        assertEquals(a, chooseStartPair(pairs, emptyMap(), BudsState()))
+    fun lastUsedPairedIsTheControllersPairThenTheMostRecentlyConnectedThenTheFirst() {
+        val paired = buds(a to "Alpha", b to "beta", c to "Gamma")
+        assertNull(lastUsedPaired(emptyList(), emptyMap(), BudsState()))
+        assertEquals(a, lastUsedPaired(paired, mapOf(b to 5L, c to 9L), BudsState(address = a.lowercase()))?.address)
+        assertEquals(c, lastUsedPaired(paired, mapOf(b to 5L, c to 9L), BudsState())?.address)
+        assertEquals(a, lastUsedPaired(paired, emptyMap(), BudsState())?.address)
         // A last used pair that is no longer paired is skipped.
-        assertEquals(c, chooseStartPair(pairs, mapOf(c to 2L), BudsState(address = "DD:DD:DD:DD:DD:DD")))
+        assertEquals(b, lastUsedPaired(paired, mapOf(b to 2L), BudsState(address = "DD:DD:DD:DD:DD:DD"))?.address)
     }
 
     private fun buds(vararg names: Pair<String, String>) = names.map { (address, name) -> DetectedBuds(name, address, "generic", null, name) }
 
     @Test
-    fun listShowsConnectedPairsOnTopThenTheOthersMostRecentlyConnectedFirst() {
+    fun listShowsOnlyConnectedPairsMostRecentlyConnectedFirst() {
         val d = "DD:DD:DD:DD:DD:DD"
         val detection = Detection(
             buds = buds(a to "Alpha", b to "beta", c to "Gamma", d to "Delta"),
@@ -154,16 +131,17 @@ class PairsTest {
 
         val rows = pairRows(detection, BudsState(), showDemo = false, profileOf = noProfiles)
 
-        assertEquals(listOf(d, c, b, a), rows.map { it.address })
-        assertEquals(listOf(false, false, true, true), rows.map { it.greyed })
+        // a and b connected more recently but are not connected now: not listed.
+        assertEquals(listOf(d, c), rows.map { it.address })
+        assertTrue(rows.all { it.connected })
     }
 
     @Test
-    fun listOrderWithinAGroupFallsBackToNameThenAddressSoItIsStable() {
+    fun listOrderFallsBackToNameThenAddressSoItIsStable() {
         val twin = "AB:AB:AB:AB:AB:AB"
         val detection = Detection(
             buds = buds(c to "Gamma", b to "beta", twin to "Alpha", a to "Alpha"),
-            connected = emptySet(),
+            connected = setOf(a, b, c, twin),
             permissionMissing = false,
             lastConnectedAt = mapOf(c to 50L),
         )
@@ -172,6 +150,8 @@ class PairsTest {
 
         // Gamma connected most recently; the never connected follow by name, the same name by address.
         assertEquals(listOf(c, a, twin, b), rows.map { it.address })
+        // Two pairs with the same name are told apart by the address.
+        assertEquals("Alpha · AA:AA", rows[1].label)
         // Reading again in another order gives the same list.
         val shuffled = detection.copy(buds = detection.buds.reversed())
         assertEquals(rows.map { it.address }, pairRows(shuffled, BudsState(), showDemo = false, profileOf = noProfiles).map { it.address })
@@ -181,8 +161,8 @@ class PairsTest {
     fun thePairTheControllerHoldsCountsAsConnectedForTheList() {
         val detection = Detection(buds = buds(a to "Alpha", b to "beta"), connected = emptySet(), permissionMissing = false, lastConnectedAt = mapOf(a to 9L))
         val rows = pairRows(detection, BudsState(link = LinkState.CONNECTED, address = b.lowercase(), battery = battery), showDemo = false, profileOf = noProfiles)
-        assertEquals(listOf(b, a), rows.map { it.address })
-        assertEquals(listOf(false, true), rows.map { it.greyed })
+        assertEquals(listOf(b), rows.map { it.address })
+        assertEquals("L 80% · R 70% · Case 60%", rows.single().battery)
     }
 
     @Test
@@ -190,14 +170,16 @@ class PairsTest {
         val demoState = BudsState(link = LinkState.CONNECTED, address = DEMO_ADDRESS, battery = battery)
         val detection = Detection(buds = buds(a to "Alpha", b to "beta"), connected = setOf(b), permissionMissing = false)
         val rows = pairRows(detection, demoState, showDemo = true, profileOf = noProfiles)
-        assertEquals(listOf(DEMO_ADDRESS, b, a), rows.map { it.address })
-        assertEquals(listOf(false, false, true), rows.map { it.greyed })
+        assertEquals(listOf(DEMO_ADDRESS, b), rows.map { it.address })
         assertEquals(DEMO_ADDRESS, chooseStartPair(rows, emptyMap(), demoState))
+        // Demo mode with no real FreeBuds connected: only the demo row.
+        val none = detection.copy(connected = emptySet())
+        assertEquals(listOf(DEMO_ADDRESS), pairRows(none, demoState, showDemo = true, profileOf = noProfiles).map { it.address })
     }
 
     @Test
     fun startOpensTheLaunchPairWhenItIsKnown() {
-        val pairs = listOf(row(a, connected = true), row(b, connected = false))
+        val pairs = listOf(row(a, connected = true), row(b, connected = true))
         assertEquals(b, startPair(pairs, launchAddress = b.lowercase())?.address)
         // An unknown launch pair is ignored and the list shows.
         assertNull(startPair(pairs, launchAddress = "DD:DD:DD:DD:DD:DD"))
@@ -206,8 +188,8 @@ class PairsTest {
     @Test
     fun plainStartAlwaysShowsTheList() {
         // Connected, connecting or a single known pair: the app still starts on the list.
-        assertNull(startPair(listOf(row(a, connected = false), row(b, connected = true))))
-        assertNull(startPair(listOf(row(a, connected = false))))
+        assertNull(startPair(listOf(row(a, connected = true), row(b, connected = true))))
+        assertNull(startPair(listOf(row(a, connected = true))))
         assertNull(startPair(emptyList()))
     }
 

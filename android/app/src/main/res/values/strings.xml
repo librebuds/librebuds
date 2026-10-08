@@ -48,7 +48,10 @@
     <string name="error_not_connected">Earbuds not connected</string>
     <string name="error_no_reply">No reply from the earbuds</string>
     <string name="error_unknown">Something went wrong</string>
-    <string name="no_freebuds_paired">No FreeBuds paired. Pair them in Bluetooth settings.</string>
+    <string name="no_freebuds_paired_title">No FreeBuds paired</string>
+    <string name="no_freebuds_paired">Pair your FreeBuds in Bluetooth settings first.</string>
+    <string name="freebuds_not_connected">FreeBuds not connected</string>
+    <string name="freebuds_not_connected_description">Connect your FreeBuds to this phone to see them here.</string>
     <string name="unknown_model">Unknown model</string>
     <string name="buds_connected">Connected</string>
     <string name="open_bluetooth_settings">Open Bluetooth settings</string>
