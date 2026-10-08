@@ -55,14 +55,21 @@ import io.github.librebuds.ui.model.toUiBatteries
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * The background side of the app, as a `connectedDevice` foreground service. It is started at boot, when
- * the app opens and when paired FreeBuds connect, and keeps running while Bluetooth is on and at least
- * one pair of FreeBuds is paired ([serviceShouldRun]). Meanwhile it follows the ACL, A2DP and headset
+ * The background side of the app, as a `connectedDevice` foreground service. It runs only while FreeBuds
+ * are connected ([serviceShouldRun]), so its notification and status bar icon are there only then, as in
+ * LibrePods. It is started when paired FreeBuds connect (the manifest [io.github.librebuds.companion.AclReceiver]:
+ * the system sends ACL_CONNECTED with a temporary allowance to start a foreground service, and the
+ * optional companion presence), when the app opens or the phone boots with FreeBuds already connected
+ * ([startIfConnected]), and stops once none is connected. Meanwhile it follows the ACL, A2DP and headset
  * state of every paired FreeBuds and connects the control channel of whichever pair is connected to the
  * phone ([AutoConnectPlanner]); no companion device association is needed for that.
+ *
+ * The case-open popup does not need this service: its BLE scan is held by the system and delivered to
+ * [io.github.librebuds.beacon.BeaconReceiver] (see [io.github.librebuds.beacon.BeaconScanner]).
  *
  * The connect itself runs on the app scope so stopping the service never cancels a blocking socket
  * connect halfway; [io.github.librebuds.session.BudsController.disconnect] is what aborts it.
@@ -96,7 +103,15 @@ class BudsService : Service() {
         deliver = ::decide,
     )
 
-    private val onProfilesRead: () -> Unit = { evaluate("profiles") }
+    private val onProfilesRead: () -> Unit = {
+        profilesRead = true
+        evaluate("profiles")
+    }
+
+    // Main thread only. Whether the audio profiles answered since this instance started (see stopNow),
+    // and the name of the first paired FreeBuds connected to the phone, for the notification.
+    private var profilesRead = false
+    private var phonePair: String? = null
 
     // False once this instance is destroyed; a read still in flight then decides nothing.
     private var alive = true
@@ -117,6 +132,14 @@ class BudsService : Service() {
         receiverRegistered = true
         AudioProfiles.addListener(onProfilesRead)
         AudioProfiles.acquire(this)
+        // Without an adapter or proxies the profiles may never answer; decide with what is known then.
+        scope.launch {
+            delay(PROFILES_TIMEOUT_MILLIS)
+            if (!profilesRead) {
+                profilesRead = true
+                evaluate("profiles timeout")
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -196,15 +219,21 @@ class BudsService : Service() {
         pendingReasons.clear()
         pendingPreferred = null
         val buds = snapshot.buds
-        if (!serviceShouldRun(snapshot.bluetoothOn, connectGranted = buds != null, bondedFreeBuds = buds?.size ?: 0)) {
-            event(this, "stopping ($reason): bluetooth ${if (snapshot.bluetoothOn) "on" else "off"}, ${buds?.size ?: "no permission for"} paired FreeBuds")
+        val state = LibreBudsApp.from(this).controller.state.value
+        val onPhone = buds.orEmpty().filter { isAudioConnected(it.address) }
+        if (!serviceShouldRun(snapshot.bluetoothOn, connectGranted = buds != null, connectedFreeBuds = onPhone.size, link = state.link)) {
+            if (!stopNow(snapshot.bluetoothOn, connectGranted = buds != null, profilesRead = profilesRead)) return
+            event(this, "stopping ($reason): bluetooth ${if (snapshot.bluetoothOn) "on" else "off"}, ${if (buds == null) "no permission" else "no FreeBuds connected"}")
             stopService()
             return
         }
-        val state = LibreBudsApp.from(this).controller.state.value
+        if (phonePair != onPhone.firstOrNull()?.name) {
+            phonePair = onPhone.firstOrNull()?.name
+            postNotification(state)
+        }
         // The state collector may not have run yet (first start): a restored take-over must count already.
         planner.onState(state)
-        val connected = buds.orEmpty().filter { isAudioConnected(it.address) }.map { it.address } +
+        val connected = onPhone.map { it.address } +
             // The controller is talking to its pair right now, whatever the trackers missed.
             listOfNotNull(state.address?.takeIf { state.link == LinkState.CONNECTED || state.link == LinkState.CONNECTING })
         val target = preferred?.takeIf { address ->
@@ -254,7 +283,6 @@ class BudsService : Service() {
     private fun watchState() {
         if (collector?.isActive == true) return
         val controller = LibreBudsApp.from(this).controller
-        val manager = getSystemService(NotificationManager::class.java)
         collector = scope.launch {
             var previous: LinkState? = null
             controller.state.collect { state ->
@@ -270,9 +298,8 @@ class BudsService : Service() {
                     showIsland(state)
                 }
                 island?.update(state.battery.toUiBatteries())
-                // Without POST_NOTIFICATIONS the update is dropped; the service keeps running.
-                manager.notify(NOTIFICATION_ID, notification(state))
-                // A link that just ended may leave another connected pair to switch to.
+                postNotification(state)
+                // A link that just ended may leave another connected pair to switch to, or none: then the service stops.
                 if (state.link == LinkState.DISCONNECTED && previous != null && previous != LinkState.DISCONNECTED) evaluate("link ended")
                 previous = state.link
             }
@@ -320,6 +347,12 @@ class BudsService : Service() {
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
     }
 
+    /** Without POST_NOTIFICATIONS the update is dropped; the service keeps running. */
+    private fun postNotification(state: BudsState) {
+        if (!running) return
+        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(state))
+    }
+
     private fun notification(state: BudsState): Notification {
         val content = notificationContent(
             state,
@@ -327,21 +360,11 @@ class BudsService : Service() {
             connected = getString(R.string.buds_connected),
             connecting = getString(R.string.connecting),
             takenOver = getString(R.string.controlled_by_other),
-            waiting = getString(R.string.notification_waiting),
+            phonePair = phonePair,
         )
         val open = PendingIntent.getActivity(
             this, 0,
             MainActivity.openIntent(this, state.linkedAddress()),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        // The service must stay in the foreground, but its notification need not show: the system lets
-        // the user turn this channel off, and this action goes straight there.
-        val hide = PendingIntent.getActivity(
-            this, 1,
-            Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
-                .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-                .putExtra(Settings.EXTRA_CHANNEL_ID, CHANNEL_ID)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
@@ -350,7 +373,6 @@ class BudsService : Service() {
             .setContentTitle(content.title)
             .setContentText(content.text)
             .setContentIntent(open)
-            .addAction(0, getString(R.string.notification_hide), hide)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
@@ -365,6 +387,7 @@ class BudsService : Service() {
         private const val NOTIFICATION_ID = 1
         private const val ACTION_START = "io.github.librebuds.action.START"
         private const val EXTRA_ADDRESS = "address"
+        private const val PROFILES_TIMEOUT_MILLIS = 5_000L
 
         private val WATCHED_ACTIONS = listOf(
             BluetoothDevice.ACTION_ACL_CONNECTED,
@@ -380,16 +403,22 @@ class BudsService : Service() {
 
         private fun event(context: Context, msg: String) = LibreBudsApp.from(context).eventLog.record(TAG, msg)
 
+        /** Whether the service runs in this process right now. */
+        val isRunning: Boolean get() = running
+
         /**
-         * Makes sure the service runs, when [serviceShouldRun] says it should; logs instead of crashing
-         * when the system refuses. [preferred] is a pair the user opened in the app: when it is connected
-         * to the phone, the service switches to it (never reclaiming one another device holds).
+         * Makes sure the service runs, when [serviceShouldRun] says it should (FreeBuds connected); logs
+         * instead of crashing when the system refuses. [preferred] is a pair the user opened in the app:
+         * when it is connected to the phone, the service switches to it (never reclaiming one another
+         * device holds). Never starts a service that would stop again at once, so no notification flashes.
          */
         fun start(context: Context, preferred: String? = null) {
             val buds = readDetectedBuds(context)
             val bluetoothOn = isBluetoothOn(context)
-            if (!serviceShouldRun(bluetoothOn, connectGranted = buds != null, bondedFreeBuds = buds?.size ?: 0)) {
-                if (!running) event(context, "not starting: bluetooth ${if (bluetoothOn) "on" else "off"}, ${buds?.size ?: "no permission for"} paired FreeBuds")
+            val connected = buds.orEmpty().count { isAudioConnected(it.address) }
+            val link = LibreBudsApp.from(context).controller.state.value.link
+            if (!running && !serviceShouldRun(bluetoothOn, connectGranted = buds != null, connectedFreeBuds = connected, link = link)) {
+                event(context, "not starting: bluetooth ${if (bluetoothOn) "on" else "off"}, ${if (buds == null) "no permission" else "no FreeBuds connected"}")
                 return
             }
             val intent = Intent(context, BudsService::class.java).setAction(ACTION_START).putExtra(EXTRA_ADDRESS, preferred)
@@ -404,6 +433,20 @@ class BudsService : Service() {
             } catch (e: SecurityException) {
                 Log.w(TAG, "Cannot start the connection service", e)
                 event(context, "service start failed: ${e.javaClass.simpleName}")
+            }
+        }
+
+        /**
+         * Starts the service when paired FreeBuds turn out to be connected while it is not running: after
+         * the audio profiles answered in a fresh process (app opened, boot), when no ACL broadcast came.
+         * The paired devices are read on [BtWorker]; nothing happens while the service runs.
+         */
+        fun startIfConnected(context: Context) {
+            if (running) return
+            val app = context.applicationContext
+            BtWorker.execute {
+                val connected = readDetectedBuds(app).orEmpty().any { isAudioConnected(it.address) }
+                if (connected) BtWorker.main { if (!running) start(app) }
             }
         }
 
@@ -425,11 +468,12 @@ private data class Snapshot(val bluetoothOn: Boolean, val buds: List<DetectedBud
 data class NotificationContent(val title: String, val text: String)
 
 /**
- * What the persistent notification says: the pair and its model with the battery while connected,
- * the pair and what is going on while connecting or held by another device, and a quiet waiting line
- * (titled with the app) while no FreeBuds are connected, rather than a "Not connected" alarm.
+ * What the notification says; it exists only while FreeBuds are connected. The pair and its model with
+ * the battery while the control link is up, the pair and what is going on while connecting or held by
+ * another device. With the control link down but FreeBuds connected to the phone it names that pair
+ * ([phonePair]) as connected; with nothing known yet (a restart still reading) it says connecting.
  */
-fun notificationContent(state: BudsState, appName: String, connected: String, connecting: String, takenOver: String, waiting: String): NotificationContent {
+fun notificationContent(state: BudsState, appName: String, connected: String, connecting: String, takenOver: String, phonePair: String?): NotificationContent {
     val name = state.name ?: appName
     return when (state.link) {
         LinkState.CONNECTED -> NotificationContent(
@@ -438,7 +482,7 @@ fun notificationContent(state: BudsState, appName: String, connected: String, co
         )
         LinkState.CONNECTING -> NotificationContent(name, connecting)
         LinkState.TAKEN_OVER -> NotificationContent(name, takenOver)
-        LinkState.DISCONNECTED -> NotificationContent(appName, waiting)
+        LinkState.DISCONNECTED -> if (phonePair != null) NotificationContent(phonePair, connected) else NotificationContent(appName, connecting)
     }
 }
 

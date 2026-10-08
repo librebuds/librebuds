@@ -17,6 +17,7 @@ import io.github.librebuds.profile.ProfileAssets
 import io.github.librebuds.protocol.profile.Profile
 import io.github.librebuds.protocol.profile.ProfileRegistry
 import io.github.librebuds.session.BudsController
+import io.github.librebuds.service.BudsService
 import io.github.librebuds.state.AppPreferences
 import io.github.librebuds.state.BudsRepository
 import io.github.librebuds.state.BudsState
@@ -126,6 +127,9 @@ class LibreBudsApp : Application() {
     private fun keepAudioConnectionsFresh() {
         AudioProfiles.acquire(this)
         AudioProfiles.whenComplete { controller.clearTakeOver(keepWhile = ::isAudioConnected) }
+        // The service runs only while FreeBuds are connected. In a fresh process (app opened, boot) no
+        // ACL broadcast says they already are; the first profile read does, and starts it.
+        AudioProfiles.addListener { BudsService.startIfConnected(this) }
         appScope.launch {
             controller.state.map { it.link }.distinctUntilChanged().collect { link ->
                 if (link == LinkState.CONNECTED) AudioProfiles.refresh(this@LibreBudsApp)

@@ -9,8 +9,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class NotificationContentTest {
-    private fun content(state: BudsState) =
-        notificationContent(state, appName = "LibreBuds", connected = "Connected", connecting = "Connecting", takenOver = "Other device", waiting = "Waiting")
+    private fun content(state: BudsState, phonePair: String? = null) =
+        notificationContent(state, appName = "LibreBuds", connected = "Connected", connecting = "Connecting", takenOver = "Other device", phonePair = phonePair)
 
     private val battery = BatteryState(80, 80, 70, 60, false, false, false)
 
@@ -35,6 +35,16 @@ class NotificationContentTest {
     fun otherStates() {
         assertEquals(NotificationContent("My buds", "Connecting"), content(BudsState(link = LinkState.CONNECTING, name = "My buds")))
         assertEquals(NotificationContent("My buds", "Other device"), content(BudsState(link = LinkState.TAKEN_OVER, name = "My buds")))
-        assertEquals(NotificationContent("LibreBuds", "Waiting"), content(BudsState(link = LinkState.DISCONNECTED, name = "My buds")))
+    }
+
+    @Test
+    fun controlLinkDownButBudsOnThePhoneNamesThatPair() {
+        assertEquals(NotificationContent("FreeBuds Pro 5", "Connected"), content(BudsState(link = LinkState.DISCONNECTED, name = "My buds"), phonePair = "FreeBuds Pro 5"))
+    }
+
+    @Test
+    fun nothingKnownYetSaysConnectingRatherThanWaiting() {
+        // A restarted service still reading the connections; there is no "waiting" notification any more.
+        assertEquals(NotificationContent("LibreBuds", "Connecting"), content(BudsState(link = LinkState.DISCONNECTED, name = "My buds")))
     }
 }

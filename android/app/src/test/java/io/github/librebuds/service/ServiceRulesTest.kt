@@ -14,13 +14,44 @@ class ServiceRulesTest {
     private val b = "BB:BB:BB:BB:BB:BB"
     private val c = "CC:CC:CC:CC:CC:CC"
 
+    private fun shouldRun(connected: Int, link: LinkState = LinkState.DISCONNECTED, bluetoothOn: Boolean = true, granted: Boolean = true) =
+        serviceShouldRun(bluetoothOn, granted, connected, link)
+
     @Test
-    fun runsOnlyWithBluetoothOnPermissionAndPairedFreeBuds() {
-        assertTrue(serviceShouldRun(bluetoothOn = true, connectGranted = true, bondedFreeBuds = 1))
-        assertTrue(serviceShouldRun(bluetoothOn = true, connectGranted = true, bondedFreeBuds = 3))
-        assertFalse(serviceShouldRun(bluetoothOn = false, connectGranted = true, bondedFreeBuds = 1))
-        assertFalse(serviceShouldRun(bluetoothOn = true, connectGranted = false, bondedFreeBuds = 1))
-        assertFalse(serviceShouldRun(bluetoothOn = true, connectGranted = true, bondedFreeBuds = 0))
+    fun runsOnlyWhileFreeBudsAreConnected() {
+        // Connected to the phone (ACL, A2DP or headset): the service, its notification and icon are there.
+        assertTrue(shouldRun(connected = 1))
+        assertTrue(shouldRun(connected = 2))
+        // Our session holds a live or pending link, whatever the trackers saw.
+        assertTrue(shouldRun(connected = 0, link = LinkState.CONNECTED))
+        assertTrue(shouldRun(connected = 0, link = LinkState.CONNECTING))
+        // Nothing connected: no service, no notification, no status bar icon.
+        assertFalse(shouldRun(connected = 0))
+        // A take-over alone is stale once the earbuds left the phone; with them still here it runs.
+        assertFalse(shouldRun(connected = 0, link = LinkState.TAKEN_OVER))
+        assertTrue(shouldRun(connected = 1, link = LinkState.TAKEN_OVER))
+    }
+
+    @Test
+    fun neverRunsWithBluetoothOffOrWithoutPermission() {
+        assertFalse(shouldRun(connected = 1, link = LinkState.CONNECTED, bluetoothOn = false))
+        assertFalse(shouldRun(connected = 1, link = LinkState.CONNECTED, granted = false))
+    }
+
+    @Test
+    fun connectThenDisconnectStartsThenStops() {
+        // Earbuds connect (ACL), the control link comes up, then they go back in the case.
+        val steps = listOf(0 to LinkState.DISCONNECTED, 1 to LinkState.DISCONNECTED, 1 to LinkState.CONNECTING, 1 to LinkState.CONNECTED, 0 to LinkState.DISCONNECTED)
+        assertEquals(listOf(false, true, true, true, false), steps.map { (connected, link) -> shouldRun(connected, link) })
+    }
+
+    @Test
+    fun aRestartedServiceWaitsForTheAudioProfilesBeforeStopping() {
+        assertFalse(stopNow(bluetoothOn = true, connectGranted = true, profilesRead = false))
+        assertTrue(stopNow(bluetoothOn = true, connectGranted = true, profilesRead = true))
+        // Bluetooth off or no permission: at once.
+        assertTrue(stopNow(bluetoothOn = false, connectGranted = true, profilesRead = false))
+        assertTrue(stopNow(bluetoothOn = true, connectGranted = false, profilesRead = false))
     }
 
     @Test

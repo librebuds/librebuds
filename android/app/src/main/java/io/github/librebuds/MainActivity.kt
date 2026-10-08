@@ -83,8 +83,9 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * A visible activity may start the foreground service, so opening the app starts it (it also starts
-     * at boot); it then connects whichever paired FreeBuds are connected to the phone.
+     * A visible activity may start the foreground service, so opening the app starts it when FreeBuds are
+     * connected; it then connects whichever pair is connected to the phone. In a fresh process the
+     * connections are not known yet; the first audio profile read starts it then (see LibreBudsApp).
      */
     override fun onStart() {
         super.onStart()

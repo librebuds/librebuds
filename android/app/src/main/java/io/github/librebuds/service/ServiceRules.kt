@@ -5,12 +5,24 @@ import io.github.librebuds.state.BudsState
 import io.github.librebuds.state.LinkState
 
 /**
- * Whether the background connection service should be running: Bluetooth is on, the app may use it,
- * and at least one pair of FreeBuds is paired. The service then waits for any of them to connect to
- * the phone; it does not stop when the earbuds go away, only when one of these turns false.
+ * Whether the connection service, and with it its notification and status bar icon, should be there:
+ * Bluetooth is on, the app may use it, and FreeBuds are connected right now, either to the phone
+ * ([connectedFreeBuds]: ACL, A2DP or headset) or through the controller's live or pending [link].
+ * With none connected the service stops and the notification goes, as LibrePods shows its icon only
+ * while AirPods are in use. A take-over alone does not count: earbuds another device holds are still
+ * connected to the phone, and once they leave the take-over is stale.
  */
-fun serviceShouldRun(bluetoothOn: Boolean, connectGranted: Boolean, bondedFreeBuds: Int): Boolean =
-    bluetoothOn && connectGranted && bondedFreeBuds > 0
+fun serviceShouldRun(bluetoothOn: Boolean, connectGranted: Boolean, connectedFreeBuds: Int, link: LinkState): Boolean =
+    bluetoothOn && connectGranted && (connectedFreeBuds > 0 || link == LinkState.CONNECTED || link == LinkState.CONNECTING)
+
+/**
+ * Whether a service that [serviceShouldRun] says is not needed stops now. A service restarted after
+ * the system killed the process starts with empty connection trackers, so until the audio profiles
+ * answered once ([profilesRead]) it waits rather than stop with earbuds still connected. Bluetooth off
+ * or a missing permission stop it at once.
+ */
+fun stopNow(bluetoothOn: Boolean, connectGranted: Boolean, profilesRead: Boolean): Boolean =
+    !bluetoothOn || !connectGranted || profilesRead
 
 /**
  * Whether a request to connect [address] should launch a connect. Not while a connect for the same earbuds
