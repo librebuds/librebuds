@@ -6,8 +6,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.IntentCompat
+import io.github.librebuds.beacon.BeaconScanner
 import io.github.librebuds.bt.BtWorker
 import io.github.librebuds.service.BudsService
+import io.github.librebuds.state.AppPreferences
 import io.github.librebuds.state.PairHistory
 
 /**
@@ -36,7 +38,13 @@ class AclReceiver : BroadcastReceiver() {
                 when (action) {
                     PresenceAction.START -> {
                         PairHistory(app).record(address)
+                        // Read before start(): whether the app sat idle until now.
+                        val wasIdle = !BudsService.isRunning
                         BudsService.start(app)
+                        // While idle no process watched Bluetooth, so a Bluetooth off and on in that time
+                        // dropped the beacon scan unnoticed; register it again. Once per connect from idle,
+                        // far below Android's limit of five scan starts in 30 s.
+                        if (wasIdle && AppPreferences(app).popupEnabled) BeaconScanner.start(app)
                     }
                     // Touches the controller, which lives on the main thread.
                     PresenceAction.GONE -> BtWorker.main { BudsService.onEarbudsGone(app) }
