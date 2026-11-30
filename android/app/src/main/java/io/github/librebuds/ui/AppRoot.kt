@@ -1,9 +1,12 @@
 // LibreBuds - Copyright (C) 2026 LibreBuds contributors - SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.librebuds.ui
 
+import android.app.Activity
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -12,7 +15,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.librebuds.BuildConfig
 import io.github.librebuds.LibreBudsApp
@@ -33,6 +38,8 @@ import io.github.librebuds.ui.screens.onboarding.openAppDetailsSettings
 import io.github.librebuds.ui.screens.onboarding.rememberOverlayAccess
 import io.github.librebuds.ui.theme.DesignSystem
 import io.github.librebuds.ui.theme.LibreBudsTheme
+import io.github.librebuds.ui.theme.ThemeMode
+import io.github.librebuds.widget.WidgetUpdater
 
 /**
  * Top-level navigation over a [BackStack]: onboarding once, then the list of known pairs as the root,
@@ -56,6 +63,9 @@ fun AppRoot(
     onSaveDiagnostics: () -> Unit = {}
 ) {
     var designSystem by remember { mutableStateOf(preferences.designSystem) }
+    var themeMode by remember { mutableStateOf(preferences.themeMode) }
+    val systemDark = isSystemInDarkTheme()
+    val darkTheme = themeMode.isDark(systemDark)
     var showOffMode by remember { mutableStateOf(preferences.showOffMode) }
     var showIsland by remember { mutableStateOf(preferences.showIsland) }
     var popupEnabled by remember { mutableStateOf(preferences.popupEnabled) }
@@ -113,7 +123,20 @@ fun AppRoot(
     }
     val backLabel: @Composable () -> String? = { stack.entries.getOrNull(stack.entries.lastIndex - 1)?.let { titleOf(it) } }
 
-    LibreBudsTheme(m3eEnabled = designSystem == DesignSystem.Material) {
+    // Forced light/dark must also flip the status and navigation bar icon colour, which
+    // enableEdgeToEdge() set from the system theme before Compose knew the app choice.
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (context as? Activity)?.window ?: return@SideEffect
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = !darkTheme
+                isAppearanceLightNavigationBars = !darkTheme
+            }
+        }
+    }
+
+    LibreBudsTheme(darkTheme = darkTheme, m3eEnabled = designSystem == DesignSystem.Material) {
         screenStates.SaveableStateProvider(stack.topKey()) {
             when (val top = stack.top) {
                 Route.Onboarding -> OnboardingScreen(preferences = preferences, onDone = { stack = stack.finishOnboarding() })
@@ -142,6 +165,12 @@ fun AppRoot(
                 Route.Settings -> {
                     val overlay = rememberOverlayAccess(preferences)
                     SettingsScreen(
+                        themeMode = themeMode,
+                        onThemeModeChange = {
+                            themeMode = it
+                            preferences.themeMode = it
+                            WidgetUpdater.refresh(context, LibreBudsApp.from(context).repository.state.value)
+                        },
                         designSystem = designSystem,
                         onDesignSystemChange = {
                             designSystem = it

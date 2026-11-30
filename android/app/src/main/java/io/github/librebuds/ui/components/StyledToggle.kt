@@ -25,7 +25,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -66,6 +65,7 @@ import io.github.librebuds.ui.theme.interFamily
 import io.github.librebuds.ui.theme.sectionHeader
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlinx.coroutines.launch
+import io.github.librebuds.ui.theme.LocalIsDarkTheme
 
 @Composable
 fun StyledToggle(
@@ -172,7 +172,7 @@ private fun StyledToggleContent(
 ) {
     val currentChecked by rememberUpdatedState(checked)
 
-    val isDarkTheme = isSystemInDarkTheme()
+    val isDarkTheme = LocalIsDarkTheme.current
     val textColor = if (isDarkTheme) Color.White else Color.Black
 
     val haptics = LocalHapticFeedback.current

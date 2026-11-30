@@ -24,7 +24,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -71,6 +70,7 @@ import io.github.librebuds.ui.theme.DesignSystem
 import io.github.librebuds.ui.theme.LocalDesignSystem
 import io.github.librebuds.ui.theme.sectionHeader
 import kotlinx.coroutines.launch
+import io.github.librebuds.ui.theme.LocalIsDarkTheme
 
 @Composable
 fun StyledListItem(
@@ -181,7 +181,7 @@ private fun StyledListItemContent(
     leadingContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null
 ) {
-    val isDarkTheme = isSystemInDarkTheme()
+    val isDarkTheme = LocalIsDarkTheme.current
     val surfaceColor = MaterialTheme.colorScheme.surface
     val surfaceDimColor = MaterialTheme.colorScheme.surfaceDim
     var backgroundColor by remember { mutableStateOf(surfaceColor) }

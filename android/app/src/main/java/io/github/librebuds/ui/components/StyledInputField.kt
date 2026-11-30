@@ -23,7 +23,6 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -62,6 +61,7 @@ import androidx.compose.ui.unit.sp
 import io.github.librebuds.ui.theme.DesignSystem
 import io.github.librebuds.ui.theme.LocalDesignSystem
 import io.github.librebuds.ui.theme.interFamily
+import io.github.librebuds.ui.theme.LocalIsDarkTheme
 
 
 @Composable
@@ -91,7 +91,7 @@ fun StyledInputField(
         )
     }
     else {
-        val isDarkTheme = isSystemInDarkTheme()
+        val isDarkTheme = LocalIsDarkTheme.current
         val backgroundColor = if (isDarkTheme) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
         val textColor = if (isDarkTheme) Color.White else Color.Black
         val minHeight = if (singleLine) 58.dp else 120.dp

@@ -29,11 +29,18 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 val ColorScheme.sectionHeader: Color
     get() = onBackground.copy(alpha = 0.6f)
+
+/**
+ * Whether the app is currently dark. Unlike [isSystemInDarkTheme], this follows the app's
+ * light/dark/system choice, so components that pick fixed colours must read this one.
+ */
+val LocalIsDarkTheme = compositionLocalOf { false }
 
 private val AppleDarkColorScheme = darkColorScheme(
     surfaceContainer = Color(0xFF000000), // for some reason background is not used as the background in gmail and settings app, but surfacecontainer, so using that
@@ -77,7 +84,8 @@ fun LibreBudsTheme(
     CompositionLocalProvider(
         LocalDesignSystem provides
             if (m3eEnabled) DesignSystem.Material
-            else DesignSystem.Apple
+            else DesignSystem.Apple,
+        LocalIsDarkTheme provides darkTheme,
     ) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme,

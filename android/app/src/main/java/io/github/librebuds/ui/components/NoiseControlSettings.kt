@@ -30,7 +30,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -82,6 +81,7 @@ import io.github.librebuds.ui.theme.LibreBudsTheme
 import io.github.librebuds.ui.theme.LocalDesignSystem
 import io.github.librebuds.ui.theme.sectionHeader
 import kotlin.math.roundToInt
+import io.github.librebuds.ui.theme.LocalIsDarkTheme
 
 private data class NoiseControlOption(
     val mode: NoiseControlMode,
@@ -169,7 +169,7 @@ fun NoiseControlSettings(
         }
 
         DesignSystem.Apple -> {
-            val isDarkTheme = isSystemInDarkTheme()
+            val isDarkTheme = LocalIsDarkTheme.current
             val backgroundColor = if (isDarkTheme) Color(0xFF1C1C1E) else Color(0xFFE3E3E8)
             val textColor = if (isDarkTheme) Color.White else Color.Black
             val textColorSelected = if (isDarkTheme) Color.White else Color.Black

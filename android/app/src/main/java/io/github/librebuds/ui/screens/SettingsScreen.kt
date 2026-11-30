@@ -21,11 +21,14 @@ import io.github.librebuds.ui.components.StyledToggle
 import io.github.librebuds.ui.screens.onboarding.OverlayAccess
 import io.github.librebuds.ui.screens.onboarding.PermissionHintRow
 import io.github.librebuds.ui.theme.DesignSystem
+import io.github.librebuds.ui.theme.ThemeMode
 import java.text.DateFormat
 import java.util.Date
 
 @Composable
 fun SettingsScreen(
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit,
     designSystem: DesignSystem,
     onDesignSystemChange: (DesignSystem) -> Unit,
     showOffMode: Boolean,
@@ -64,6 +67,17 @@ fun SettingsScreen(
                 .padding(screenContentPadding())
         ) {
             StyledList {
+                StyledListItem(
+                    name = stringResource(R.string.theme),
+                    description = stringResource(
+                        when (themeMode) {
+                            ThemeMode.SYSTEM -> R.string.theme_system
+                            ThemeMode.LIGHT -> R.string.theme_light
+                            ThemeMode.DARK -> R.string.theme_dark
+                        }
+                    ),
+                    onClick = { onThemeModeChange(themeMode.next()) }
+                )
                 StyledToggle(
                     label = stringResource(R.string.material_you_style),
                     checked = designSystem == DesignSystem.Material,

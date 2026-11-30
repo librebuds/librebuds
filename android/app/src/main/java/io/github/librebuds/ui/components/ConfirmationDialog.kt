@@ -26,7 +26,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,6 +67,7 @@ import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import io.github.librebuds.R
 import io.github.librebuds.ui.theme.DesignSystem
 import io.github.librebuds.ui.theme.LocalDesignSystem
+import io.github.librebuds.ui.theme.LocalIsDarkTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @ExperimentalHazeMaterialsApi
@@ -142,7 +142,7 @@ fun ConfirmationDialog(
                             .clickable(enabled = false, onClick = {}),
                         contentAlignment = Alignment.Center
                     ) {
-                        val isDarkTheme = isSystemInDarkTheme()
+                        val isDarkTheme = LocalIsDarkTheme.current
                         Box(
                             modifier = Modifier
                                 .requiredWidthIn(min = 200.dp, max = 360.dp)

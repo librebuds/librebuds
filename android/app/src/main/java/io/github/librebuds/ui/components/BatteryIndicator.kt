@@ -25,7 +25,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -58,6 +57,7 @@ import io.github.librebuds.R
 import io.github.librebuds.ui.model.BatteryStatus
 import io.github.librebuds.ui.theme.LibreBudsTheme
 import io.github.librebuds.ui.theme.interFamily
+import io.github.librebuds.ui.theme.LocalIsDarkTheme
 
 @Composable
 fun BatteryIndicator(
@@ -66,7 +66,7 @@ fun BatteryIndicator(
     prefix: String = "",
     previousCharging: Boolean = false,
 ) {
-    val isDarkTheme = isSystemInDarkTheme()
+    val isDarkTheme = LocalIsDarkTheme.current
     val missing = batteryPercentage == null
     val level = batteryPercentage ?: 0
     val batteryTextColor = (if (isDarkTheme) Color.White else Color.Black).copy(alpha = if (missing) 0.45f else 1f)
