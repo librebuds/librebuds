@@ -37,6 +37,18 @@ class DetectionTest {
     }
 
     @Test
+    fun huaweiWatchAndBandAreNeverEarbudsEvenWithSpp() {
+        val bonded = listOf(
+            BondedDevice("HUAWEI WATCH 5", "11:11:11:11:11:11", listOf(a2dp, SPP_UUID)),
+            BondedDevice("HUAWEI Band 11", "22:22:22:22:22:22", listOf(a2dp, SPP_UUID)),
+        )
+
+        val result = detectFreeBuds(bonded, registry, known = setOf("11:11:11:11:11:11", "22:22:22:22:22:22"))
+
+        assertTrue(result.isEmpty())
+    }
+
+    @Test
     fun vendorNameWithoutSppIsNotEnough() {
         val result = detectFreeBuds(listOf(BondedDevice("Huawei Watch GT", "11:11:11:11:11:11")), registry, emptySet())
         assertTrue(result.isEmpty())
