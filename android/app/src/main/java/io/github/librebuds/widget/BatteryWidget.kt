@@ -100,11 +100,19 @@ fun renderBatteryWidget(
         BatteryWidgetSize.WIDE -> R.layout.widget_battery_wide
         BatteryWidgetSize.SQUARE -> R.layout.widget_battery_square
     }
+    val palette = widgetPalette(context)
     return RemoteViews(context.packageName, layout).apply {
+        setInt(android.R.id.background, "setBackgroundResource", palette.background)
         setTextViewText(R.id.widget_battery_left, level(battery?.left, battery?.leftCharging))
         setTextViewText(R.id.widget_battery_right, level(battery?.right, battery?.rightCharging))
         setTextViewText(R.id.widget_battery_case, level(battery?.case, battery?.caseCharging))
-        if (size != BatteryWidgetSize.COMPACT) renderNoiseButton(context, state, receiver)
+        for (id in listOf(R.id.widget_battery_left, R.id.widget_battery_right, R.id.widget_battery_case)) {
+            setTextColor(id, palette.text)
+        }
+        for (id in listOf(R.id.widget_battery_left_label, R.id.widget_battery_right_label, R.id.widget_battery_case_label)) {
+            setTextColor(id, palette.secondary)
+        }
+        if (size != BatteryWidgetSize.COMPACT) renderNoiseButton(context, state, receiver, palette)
     }
 }
 
@@ -112,6 +120,7 @@ private fun RemoteViews.renderNoiseButton(
     context: Context,
     state: BudsState,
     receiver: Class<out AppWidgetProvider>,
+    palette: WidgetPalette,
 ) {
     val offered = offeredModes(LibreBudsApp.from(context).profile(state.profileId), showOff = true)
     if (offered.size < 2) {
@@ -122,8 +131,9 @@ private fun RemoteViews.renderNoiseButton(
     val mode = NoiseControlMode.of(state.anc)?.takeIf { it in offered } ?: offered.first()
     setImageViewResource(R.id.widget_anc_icon, icon(mode))
     setTextViewText(R.id.widget_anc_label, context.getString(label(mode)))
-    setInt(R.id.widget_anc_icon, "setColorFilter", context.getColor(R.color.widget_on_accent))
-    setTextColor(R.id.widget_anc_label, context.getColor(R.color.widget_on_accent))
+    setInt(R.id.widget_anc_button, "setBackgroundResource", palette.accent)
+    setInt(R.id.widget_anc_icon, "setColorFilter", palette.onAccent)
+    setTextColor(R.id.widget_anc_label, palette.onAccent)
     setOnClickPendingIntent(R.id.widget_anc_button, cycleIntent(context, receiver))
 }
 

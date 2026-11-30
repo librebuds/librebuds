@@ -25,33 +25,38 @@ class WidgetUpdater(
         scope.launch {
             repository.state.collect { state ->
                 // One failed push must not stop later updates.
-                runCatching { push(state) }.onFailure { Log.w(TAG, "Widget/tile update failed", it) }
+                runCatching { pushWidgets(context, state) }.onFailure { Log.w(TAG, "Widget/tile update failed", it) }
             }
         }
     }
 
-    private fun pushBattery(
-        context: Context,
-        manager: AppWidgetManager,
-        receiver: Class<out android.appwidget.AppWidgetProvider>,
-        size: BatteryWidgetSize,
-        state: BudsState,
-    ) {
-        val ids = manager.getAppWidgetIds(ComponentName(context, receiver))
-        updateBatteryWidgets(context, manager, ids, state, size, receiver)
-    }
+    companion object {
+        private const val TAG = "WidgetUpdater"
 
-    private fun push(state: BudsState) {
-        val manager = AppWidgetManager.getInstance(context)
-        pushBattery(context, manager, BatteryWidget::class.java, BatteryWidgetSize.COMPACT, state)
-        pushBattery(context, manager, BatteryWidgetWide::class.java, BatteryWidgetSize.WIDE, state)
-        pushBattery(context, manager, BatteryWidgetSquare::class.java, BatteryWidgetSize.SQUARE, state)
-        manager.getAppWidgetIds(ComponentName(context, NoiseControlWidget::class.java)).takeIf { it.isNotEmpty() }
-            ?.let { manager.updateAppWidget(it, NoiseControlWidget.render(context, state, AppPreferences(context).showOffMode)) }
-        TileService.requestListeningState(context, ComponentName(context, BudsTileService::class.java))
-    }
+        /** Re-renders every widget now, for changes that do not touch the earbud state (the theme). */
+        fun refresh(context: Context, state: BudsState) {
+            runCatching { pushWidgets(context.applicationContext, state) }.onFailure { Log.w(TAG, "Widget refresh failed", it) }
+        }
 
-    private companion object {
-        const val TAG = "WidgetUpdater"
+        private fun pushWidgets(context: Context, state: BudsState) {
+            val manager = AppWidgetManager.getInstance(context)
+            pushBattery(context, manager, BatteryWidget::class.java, BatteryWidgetSize.COMPACT, state)
+            pushBattery(context, manager, BatteryWidgetWide::class.java, BatteryWidgetSize.WIDE, state)
+            pushBattery(context, manager, BatteryWidgetSquare::class.java, BatteryWidgetSize.SQUARE, state)
+            manager.getAppWidgetIds(ComponentName(context, NoiseControlWidget::class.java)).takeIf { it.isNotEmpty() }
+                ?.let { manager.updateAppWidget(it, NoiseControlWidget.render(context, state, AppPreferences(context).showOffMode)) }
+            TileService.requestListeningState(context, ComponentName(context, BudsTileService::class.java))
+        }
+
+        private fun pushBattery(
+            context: Context,
+            manager: AppWidgetManager,
+            receiver: Class<out android.appwidget.AppWidgetProvider>,
+            size: BatteryWidgetSize,
+            state: BudsState,
+        ) {
+            val ids = manager.getAppWidgetIds(ComponentName(context, receiver))
+            updateBatteryWidgets(context, manager, ids, state, size, receiver)
+        }
     }
 }
