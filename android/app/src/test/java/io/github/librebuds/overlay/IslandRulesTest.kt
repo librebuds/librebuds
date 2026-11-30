@@ -101,6 +101,29 @@ class IslandRulesTest {
     }
 
     @Test
+    fun batteryLineAlwaysHasLeftRightAndCase() {
+        val batteries = listOf(
+            Battery(BatteryComponent.RIGHT, 80, BatteryStatus.CHARGING),
+        )
+        assertEquals(
+            listOf(
+                IslandBatteryLinePart(BatteryComponent.LEFT, null, charging = false),
+                IslandBatteryLinePart(BatteryComponent.RIGHT, 80, charging = true),
+                IslandBatteryLinePart(BatteryComponent.CASE, null, charging = false),
+            ),
+            islandBatteryLineParts(batteries),
+        )
+        assertEquals(
+            listOf(
+                IslandBatteryLinePart(BatteryComponent.LEFT, null, false),
+                IslandBatteryLinePart(BatteryComponent.RIGHT, null, false),
+                IslandBatteryLinePart(BatteryComponent.CASE, null, false),
+            ),
+            islandBatteryLineParts(emptyList()),
+        )
+    }
+
+    @Test
     fun batteryPartsLeaveOutUnreportedComponents() {
         val batteries = listOf(
             Battery(BatteryComponent.LEFT, 60, BatteryStatus.DISCONNECTED),

@@ -38,3 +38,13 @@ fun islandBatteryParts(batteries: List<Battery>): List<IslandBatteryPart> =
         batteries.find { it.component == component && it.status != BatteryStatus.DISCONNECTED }
             ?.let { IslandBatteryPart(component, it.level, it.status == BatteryStatus.CHARGING) }
     }
+
+/** One slot of the case-open battery line; [level] is null when that part was not reported. */
+data class IslandBatteryLinePart(val component: Int, val level: Int?, val charging: Boolean)
+
+/** Left, right and case, always all three in that order; an unreported part has a null level. */
+fun islandBatteryLineParts(batteries: List<Battery>): List<IslandBatteryLinePart> =
+    listOf(BatteryComponent.LEFT, BatteryComponent.RIGHT, BatteryComponent.CASE).map { component ->
+        val battery = batteries.find { it.component == component && it.status != BatteryStatus.DISCONNECTED }
+        IslandBatteryLinePart(component, battery?.level, battery?.status == BatteryStatus.CHARGING)
+    }

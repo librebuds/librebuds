@@ -62,7 +62,6 @@ import androidx.dynamicanimation.animation.SpringForce
 import io.github.librebuds.R
 import io.github.librebuds.ui.model.Battery
 import io.github.librebuds.ui.model.BatteryComponent
-import io.github.librebuds.ui.model.BatteryStatus
 import kotlin.math.abs
 
 enum class IslandType {
@@ -127,17 +126,16 @@ class IslandWindow(private val context: Context) {
     private fun showBatteryLine(batteryList: List<Battery>) {
         val line = SpannableStringBuilder()
         val batteryText = islandView.findViewById<TextView>(R.id.island_battery_text)
-        for (component in listOf(BatteryComponent.LEFT, BatteryComponent.RIGHT, BatteryComponent.CASE)) {
+        for (part in islandBatteryLineParts(batteryList)) {
             if (line.isNotEmpty()) line.append(" · ")
-            val part = batteryList.find { it.component == component && it.status != BatteryStatus.DISCONNECTED }
-            val label = when (component) {
+            val label = when (part.component) {
                 BatteryComponent.LEFT -> R.string.island_left_short
                 BatteryComponent.RIGHT -> R.string.island_right_short
                 else -> R.string.case_short
             }
-            val level = part?.let { context.getString(R.string.percent, it.level) } ?: context.getString(R.string.battery_unknown)
+            val level = part.level?.let { context.getString(R.string.percent, it) } ?: context.getString(R.string.battery_unknown)
             line.append(context.getString(R.string.popup_battery, context.getString(label), level))
-            if (part?.status == BatteryStatus.CHARGING) {
+            if (part.charging) {
                 val size = batteryText.textSize.toInt()
                 val icon = context.getDrawable(R.drawable.ic_charging)!!.mutate().apply {
                     setTint(batteryText.currentTextColor)
