@@ -18,12 +18,19 @@ object VoiceLanguage {
 
     fun parse(packet: Packet): LanguageInfo? {
         if (packet.id != GET) return null
-        val current = packet.find(1)?.let { text(it) }
-        val supported = packet.find(3)?.let { text(it) }
-            ?.split(",")
-            ?.map { it.trim() }
-            ?.filter { it.isNotEmpty() }
-            ?: emptyList()
+        val first = packet.find(1)?.let { text(it) }
+        // Newer models (FreeBuds SE 5 MAX) answer with the current tag on TLV 3 and TLV 4 as a
+        // flag instead of the TLV 1 current / TLV 3 list shape.
+        val current = first ?: packet.find(3)?.let { text(it) }?.takeIf { packet.find(4) != null }
+        val supported = if (first != null) {
+            packet.find(3)?.let { text(it) }
+                ?.split(",")
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                ?: emptyList()
+        } else {
+            emptyList()
+        }
         return LanguageInfo(current = current, supported = supported)
     }
 

@@ -147,6 +147,9 @@ class SettingsCodecsTest {
         assertEquals("0C 02 01 00 02 00 03 00", VoiceLanguage.read().toPayload().toHex())
         val reply = Packet(CommandId(0x0C, 0x02), listOf(Tlv(1, "en-GB".toByteArray()), Tlv(3, "en-GB,pl-PL,de-DE".toByteArray())))
         assertEquals(LanguageInfo("en-GB", listOf("en-GB", "pl-PL", "de-DE")), VoiceLanguage.parse(reply))
+        // FreeBuds SE 5 MAX answers with the current tag on TLV 3 and a flag on TLV 4.
+        val se5Max = Packet(CommandId(0x0C, 0x02), listOf(Tlv(3, "zh-CN".toByteArray()), Tlv.of(4, 1)))
+        assertEquals(LanguageInfo("zh-CN", emptyList()), VoiceLanguage.parse(se5Max))
     }
 
     @Test
