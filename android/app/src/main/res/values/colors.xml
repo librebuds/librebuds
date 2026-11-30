@@ -6,6 +6,16 @@
     <color name="widget_text_secondary">@android:color/system_neutral2_700</color>
     <color name="widget_accent">@android:color/system_accent1_600</color>
     <color name="widget_on_accent">@android:color/system_accent1_0</color>
+    <!-- Fixed widget palette, selected by the app's light/dark/system theme (not the system alone). -->
+    <color name="widget_light_background">#F2F2F7</color>
+    <color name="widget_light_text">#000000</color>
+    <color name="widget_light_secondary">#6C6C70</color>
+    <color name="widget_light_accent">#0088FF</color>
+    <color name="widget_dark_background">#1C1C1E</color>
+    <color name="widget_dark_text">#FFFFFF</color>
+    <color name="widget_dark_secondary">#AEAEB2</color>
+    <color name="widget_dark_accent">#0091FF</color>
+    <color name="widget_on_accent_fixed">#FFFFFF</color>
     <!-- Case-open popup card. -->
     <color name="popup_background">@android:color/system_neutral1_50</color>
     <!-- Fixed, not dynamic: matches the video clip background so the card has no seam around it. -->

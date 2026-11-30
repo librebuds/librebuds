@@ -1,6 +1,7 @@
 // LibreBuds - Copyright (C) 2026 LibreBuds contributors - SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.librebuds.protocol.profile
 
+import io.github.librebuds.protocol.command.Anc
 import io.github.librebuds.protocol.command.AncMode
 import io.github.librebuds.protocol.repoRoot
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -43,6 +44,16 @@ class AncProfileTest {
         assertEquals(listOf(1, 0), fb4.cancellationLevels())
         assertEquals("dual_engine", registry.profiles.first { it.id == "freebuds-pro-5" }.cancellationLevelKey(3))
         assertEquals("dynamic", registry.profiles.first { it.id == "freebuds-pro-4" }.cancellationLevelKey(3))
+    }
+
+    @Test
+    fun se5MaxHasFourLevelsAndAllAwarenessModes() {
+        val se5Max = registry.profiles.first { it.id == "freebuds-se-5-max" }
+        assertEquals(AncMode.entries.toList(), se5Max.ancModes())
+        assertEquals(listOf(3, 1, 0, 2), se5Max.cancellationLevels())
+        assertEquals(listOf("dynamic", "cozy", "general", "ultra"), se5Max.cancellationLevels().map { se5Max.cancellationLevelKey(it) })
+        assertEquals(listOf(Anc.AWARENESS_STANDARD, Anc.AWARENESS_VOICE, Anc.AWARENESS_ADAPTIVE), se5Max.awarenessModes())
+        assertEquals("2026-11-30", se5Max.verifiedOn("anc"))
     }
 
     @Test

@@ -29,7 +29,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -103,6 +102,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import io.github.librebuds.ui.theme.LocalIsDarkTheme
 
 @Composable
 fun rememberMomentumAnimation(
@@ -364,8 +364,8 @@ fun StyledSlider(
 
         DesignSystem.Apple -> {
             val backgroundColor =
-                if (isSystemInDarkTheme()) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
-            val isDarkTheme = isSystemInDarkTheme()
+                if (LocalIsDarkTheme.current) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
+            val isDarkTheme = LocalIsDarkTheme.current
             val trackColor =
                 if (isDarkTheme) Color(0xFF787880).copy(0.36f)
                 else Color(0xFF787878).copy(0.2f)
@@ -727,7 +727,7 @@ fun StyledSlider(
                             style = TextStyle(
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Light,
-                                color = (if (isSystemInDarkTheme()) Color.White else Color.Black).copy(
+                                color = (if (LocalIsDarkTheme.current) Color.White else Color.Black).copy(
                                     alpha = 0.6f
                                 ),
                                 fontFamily = interFamily

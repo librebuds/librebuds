@@ -28,7 +28,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -89,6 +88,7 @@ import dev.chrisbanes.haze.rememberHazeState
 import io.github.librebuds.ui.theme.DesignSystem
 import io.github.librebuds.ui.theme.LocalDesignSystem
 import io.github.librebuds.ui.theme.interFamily
+import io.github.librebuds.ui.theme.LocalIsDarkTheme
 
 /**
  * The screen frame with the top bar. With [showBackButton] the bar gets a back button calling
@@ -109,7 +109,7 @@ fun StyledScaffold(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     content: @Composable () -> Unit
 ) {
-    val isDarkTheme = isSystemInDarkTheme()
+    val isDarkTheme = LocalIsDarkTheme.current
     val hazeState = rememberHazeState(blurEnabled = true)
 
     when (LocalDesignSystem.current) {

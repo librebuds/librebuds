@@ -8,7 +8,6 @@ import android.provider.Settings
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,6 +43,7 @@ import io.github.librebuds.ui.components.StyledListItem
 import io.github.librebuds.ui.components.StyledScaffold
 import io.github.librebuds.ui.pairDescriptionText
 import io.github.librebuds.ui.screens.onboarding.openAppDetailsSettings
+import io.github.librebuds.ui.theme.LocalIsDarkTheme
 
 /** How faded a greyed-out row's thumbnail and text are, like a disabled row. */
 const val GREYED_ROW_ALPHA = 0.4f
@@ -126,7 +126,7 @@ internal fun openBluetoothSettings(context: Context) {
  */
 @Composable
 private fun ProductThumbnail(art: String, profileId: String? = null) {
-    val dark = isSystemInDarkTheme()
+    val dark = LocalIsDarkTheme.current
     val tile = if (dark) Color(0xFF2C2C2E) else Color(0xFFD1D1D8)
     val outline = if (dark) Color(0x33FFFFFF) else Color(0x4D000000)
     val shape = RoundedCornerShape(12.dp)

@@ -18,17 +18,27 @@ const val SPP_UUID = "00001101-0000-1000-8000-00805f9b34fb"
 private val VENDOR_WORDS = listOf("huawei", "freebuds")
 
 /**
+ * Huawei wearables share the vendor name and often advertise SPP like the earbuds do, so a name
+ * check is needed on top: without it a paired watch or band shows up in the earbuds list.
+ */
+private val NON_AUDIO_WORDS = listOf("watch", "band")
+
+/**
  * Keeps only FreeBuds out of the paired devices: a Bluetooth name of a known model; or, for renamed
  * earbuds, the SPP UUID together with a name that still says huawei or freebuds; or an address the app
- * stored before ([known]). Anything else (car kits, speakers, keyboards) is never listed. Sorted by name.
+ * stored before ([known]). Anything else (watches, bands, car kits, speakers, keyboards) is never
+ * listed. Sorted by name.
  */
 fun detectFreeBuds(bonded: List<BondedDevice>, registry: ProfileRegistry, known: Set<String>): List<DetectedBuds> {
     val knownUpper = known.mapTo(mutableSetOf()) { it.uppercase() }
     return bonded.mapNotNull { device ->
+        val lowerName = device.name?.lowercase()
+        val nonAudio = lowerName != null && NON_AUDIO_WORDS.any { it in lowerName }
+        if (nonAudio) return@mapNotNull null
         val profile = registry.match(btName = device.name)
         val recognised = profile.id != ProfileRegistry.GENERIC.id
         val spp = device.uuids.any { it.equals(SPP_UUID, ignoreCase = true) }
-        val vendorName = device.name?.lowercase()?.let { name -> VENDOR_WORDS.any { it in name } } == true
+        val vendorName = lowerName != null && VENDOR_WORDS.any { it in lowerName }
         val stored = device.address.uppercase() in knownUpper
         if (!recognised && !(spp && vendorName) && !stored) return@mapNotNull null
         DetectedBuds(

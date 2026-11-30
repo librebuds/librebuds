@@ -13,13 +13,103 @@
       "HUAWEI FreeBuds SE 5 MAX"
     ]
   },
-  "art": "generic",
+  "art": "stem",
   "capabilities": {
     "battery": {
-      "verified": null
+      "verified": "2026-11-30"
     },
     "anc": {
-      "verified": null
+      "verified": "2026-11-30",
+      "modes": [
+        "off",
+        "cancellation",
+        "awareness"
+      ],
+      "cancellationLevels": [
+        3,
+        1,
+        0,
+        2
+      ],
+      "awarenessModes": [
+        2,
+        1,
+        4
+      ]
+    },
+    "gestures": {
+      "verified": "2026-11-30",
+      "doubleTap": {
+        "inCall": true,
+        "options": {
+          "1": "pause",
+          "2": "next",
+          "7": "previous",
+          "0": "assistant",
+          "-1": "off"
+        },
+        "inCallOptions": {
+          "0": "answer_end",
+          "-1": "off"
+        }
+      },
+      "tripleTap": {
+        "options": {
+          "2": "next",
+          "7": "previous",
+          "-1": "off"
+        }
+      },
+      "longPress": {
+        "options": {
+          "10": "switch_anc",
+          "0": "assistant",
+          "-1": "off"
+        }
+      },
+      "noiseCycle": {
+        "options": {
+          "1": "off_on",
+          "2": "off_on_awareness",
+          "3": "on_awareness",
+          "4": "off_awareness"
+        }
+      }
+    },
+    "equalizer": {
+      "verified": "2026-11-30",
+      "presets": {
+        "1": "default",
+        "2": "bass",
+        "3": "treble",
+        "9": "voice"
+      },
+      "offered": [
+        1,
+        2,
+        3,
+        9
+      ],
+      "custom": true
+    },
+    "lowLatency": {
+      "verified": "2026-11-30"
+    },
+    "soundQuality": {
+      "verified": "2026-11-30",
+      "options": {
+        "0": "connectivity",
+        "1": "quality"
+      }
+    },
+    "multipoint": {
+      "verified": "2026-11-30"
+    },
+    "language": {
+      "verified": "2026-11-30"
+    },
+    "findEarbuds": {
+      "verified": "2026-11-30"
     }
   }
 }

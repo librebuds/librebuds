@@ -52,9 +52,28 @@
             <meta-data android:name="android.service.quicksettings.ACTIVE_TILE" android:value="true" />
         </service>
 
-        <receiver android:name=".widget.BatteryWidget" android:exported="false">
+        <receiver
+            android:name=".widget.BatteryWidget"
+            android:exported="false"
+            android:label="@string/widget_battery_label">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/battery_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.BatteryWidgetWide"
+            android:exported="false"
+            android:label="@string/widget_battery_wide_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/battery_widget_wide_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.BatteryWidgetSquare"
+            android:exported="false"
+            android:label="@string/widget_battery_square_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/battery_widget_square_info" />
         </receiver>
 
         <receiver android:name=".widget.NoiseControlWidget" android:exported="false">

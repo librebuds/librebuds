@@ -24,7 +24,6 @@ package io.github.librebuds.ui.components
 import android.content.res.Configuration
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,6 +48,7 @@ import io.github.librebuds.ui.model.BatteryPartUi
 import io.github.librebuds.ui.model.BatteryStatus
 import io.github.librebuds.ui.model.batteryParts
 import kotlin.io.encoding.ExperimentalEncodingApi
+import io.github.librebuds.ui.theme.LocalIsDarkTheme
 
 /**
  * Left earbud, right earbud and case side by side, each with its own picture, ring and percentage.
@@ -118,7 +118,7 @@ fun BatteryViewPreview() {
         Battery(BatteryComponent.CASE, 60, BatteryStatus.NOT_CHARGING)
     )
 
-    val bg = if (isSystemInDarkTheme()) Color.Black else Color(0xFFF2F2F7)
+    val bg = if (LocalIsDarkTheme.current) Color.Black else Color(0xFFF2F2F7)
 
     Box(
         modifier = Modifier
