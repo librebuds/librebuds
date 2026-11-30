@@ -8,6 +8,7 @@ import io.github.librebuds.beacon.PopupTimes
 import io.github.librebuds.beacon.ScanMarker
 import io.github.librebuds.popup.PopupStyle
 import io.github.librebuds.ui.theme.DesignSystem
+import io.github.librebuds.ui.theme.ThemeMode
 
 class AppPreferences(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -20,6 +21,12 @@ class AppPreferences(context: Context) {
         get() = runCatching { DesignSystem.valueOf(prefs.getString("design_system", DesignSystem.Apple.name)!!) }
             .getOrDefault(DesignSystem.Apple)
         set(value) = prefs.edit { putString("design_system", value.name) }
+
+    /** Light, dark or following the system; affects the app and the home-screen widgets. */
+    var themeMode: ThemeMode
+        get() = runCatching { ThemeMode.valueOf(prefs.getString("theme_mode", ThemeMode.SYSTEM.name)!!) }
+            .getOrDefault(ThemeMode.SYSTEM)
+        set(value) = prefs.edit { putString("theme_mode", value.name) }
 
     /** Whether a runtime permission request was ever launched; survives restarts. */
     fun wasRequested(permission: String): Boolean = prefs.getBoolean("requested_$permission", false)

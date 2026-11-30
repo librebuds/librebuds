@@ -49,6 +49,10 @@
     <string name="widget_battery_wide_label">Battery + ANC (4×1)</string>
     <string name="widget_battery_square_label">Battery + ANC (2×2)</string>
     <string name="widget_anc">ANC</string>
+    <string name="theme">Theme</string>
+    <string name="theme_system">Follow system</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
     <string name="widget_noise_control_description">Switch the noise-control mode</string>
     <string name="error_rejected">The earbuds did not apply the setting</string>
     <string name="error_not_connected">Earbuds not connected</string>
