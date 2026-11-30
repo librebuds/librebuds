@@ -58,9 +58,9 @@ Battery, noise control, gestures, equalizer and a popup when you open the case. 
 | **Multipoint** | Turn dual connection on or off, see the connected devices, pick the preferred one, connect or disconnect them. |
 | **More settings** | Wear detection, single-earbud noise cancelling, adaptive volume, conversation awareness, ear tip type, drop detection, rest reminders and HD calls, depending on the model. |
 | **Quick settings tile** | Battery at a glance and noise control from the notification shade. |
-| **Widgets** | A battery widget and a noise control widget. |
+| **Widgets** | Battery widgets in 2×1, 4×1 and 2×2 sizes (the larger ones switch noise control), and a noise control widget. |
 | **Connection island** | A small island when the earbuds connect or move to another device, with an undo action. |
-| **Material You** | Optional dynamic colours, light and dark theme. |
+| **Theme** | Light, dark or follow the system, for the app and widgets; optional Material You dynamic colours. |
 
 Which settings appear depends on what your earbuds report. Settings that have not yet been
 confirmed on a given model are labelled *Experimental* in the app.
@@ -71,12 +71,17 @@ confirmed on a given model are labelled *Experimental* in the app.
 | --- | --- | --- | --- |
 | FreeBuds 5 | ✅ Tested on hardware | Full | Model animation |
 | FreeBuds Pro 5 | ✅ Tested on hardware | Full | Model animation |
+| FreeBuds SE 5 MAX | ✅ Tested on hardware | Full | Generic animation |
 | FreeBuds 6 | 🟡 Expected to work | Full | Model animation |
 | FreeBuds Pro 2 | 🟡 Expected to work | Full | Model animation |
 | FreeBuds Pro 3 | 🟡 Expected to work | Full | Model animation |
 | FreeBuds Pro 4 | 🟡 Expected to work | Full | Model animation |
 | FreeBuds 4 | 🟡 Expected to work | Full | Model animation |
 | FreeBuds 3 | 🟡 Expected to work | Battery, noise control | Model animation |
+
+FreeBuds SE 5 MAX was verified on hardware (firmware 1.9.0.239) with all four noise-cancellation
+levels, the three awareness sub-modes, the four EQ presets and custom EQ, tap/hold gestures,
+multipoint, low latency, audio priority, voice-prompt language and find earbuds.
 
 <details>
 <summary><b>Other models with basic support</b> (battery and noise control, expected to work)</summary>
@@ -86,7 +91,7 @@ confirmed on a given model are labelled *Experimental* in the app.
 | Family | Models |
 | --- | --- |
 | FreeBuds | 3i, 4i, 4E, 4E (no ANC, battery only), 5i, 6i, 7, 7i, Pro, Pro 2+, Neo, Studio |
-| FreeBuds SE | SE, SE 2, SE 4 ANC, SE 5 MAX |
+| FreeBuds SE | SE, SE 2, SE 4 ANC |
 | FreeBuds Lipstick | Lipstick, Lipstick 2 |
 | FreeClip and FreeArc | FreeClip, FreeClip 2, FreeClip 2 (Collector's Edition), FreeArc |
 | FreeLace | FreeLace, FreeLace Pro, FreeLace Pro 2 |
