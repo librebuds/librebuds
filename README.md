@@ -76,6 +76,7 @@ confirmed on a given model are labelled *Experimental* in the app.
 | FreeBuds Pro 3 | 🟡 Expected to work | Full | Model animation |
 | FreeBuds Pro 4 | 🟡 Expected to work | Full | Model animation |
 | FreeBuds 4 | 🟡 Expected to work | Full | Model animation |
+| FreeBuds Neo | 🟡 Expected to work | Battery, noise control, wear detection, gestures, equalizer, multipoint | Generic animation |
 | FreeBuds 3 | 🟡 Expected to work | Battery, noise control | Model animation |
 
 <details>
@@ -85,7 +86,7 @@ confirmed on a given model are labelled *Experimental* in the app.
 
 | Family | Models |
 | --- | --- |
-| FreeBuds | 3i, 4i, 4E, 4E (no ANC, battery only), 5i, 6i, 7, 7i, Pro, Pro 2+, Neo, Studio |
+| FreeBuds | 3i, 4i, 4E, 4E (no ANC, battery only), 5i, 6i, 7, 7i, Pro, Pro 2+, Studio |
 | FreeBuds SE | SE, SE 2, SE 4 ANC, SE 5 MAX |
 | FreeBuds Lipstick | Lipstick, Lipstick 2 |
 | FreeClip and FreeArc | FreeClip, FreeClip 2, FreeClip 2 (Collector's Edition), FreeArc |
