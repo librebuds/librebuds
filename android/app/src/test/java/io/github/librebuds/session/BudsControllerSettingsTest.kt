@@ -352,6 +352,23 @@ class BudsControllerSettingsTest {
     }
 
     @Test
+    fun aModelWithoutTheWornStateIsAskedOnceUntilItReportsOne() = runTest {
+        val earbuds = FakeEarbuds(worn = null)
+        val links = mutableListOf<FakeLink>()
+        val c = controller(earbuds, links)
+        c.connect("AA", "x")
+        c.refreshInEar()
+        c.refreshInEar()
+        assertEquals(1, links.single().sentIds().count { it == "2B/25" })
+        assertNull(c.state.value.inEar)
+        earbuds.worn = true to true
+        links.single().deliver(earbuds.wornPush(true, true))
+        runCurrent()
+        c.refreshInEar()
+        assertEquals(2, links.single().sentIds().count { it == "2B/25" })
+    }
+
+    @Test
     fun wearChangeApplied() = runTest {
         val earbuds = FakeEarbuds(wear = true)
         val c = controller(earbuds)

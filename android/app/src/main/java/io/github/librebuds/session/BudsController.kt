@@ -132,7 +132,8 @@ class BudsController(
     // Refresh started by a 2B/36 change push; a newer push restarts it.
     private var hostPushJob: Job? = null
 
-    // Worn-state read started by an older wear report; [wornSilent] once these earbuds did not answer it.
+    // Worn-state read started by an older wear report; [wornSilent] once these earbuds did not answer
+    // one, until they report the worn state after all.
     private var wornJob: Job? = null
     private var wornSilent = false
 
@@ -858,7 +859,10 @@ class BudsController(
         Battery.parse(packet)?.let { battery -> mutable.update { it.copy(battery = battery, updatedAtMillis = clock()) } }
         Anc.parseState(packet)?.let { anc -> mutable.update { it.copy(anc = anc, updatedAtMillis = clock()) } }
         WearDetection.parse(packet)?.let { on -> updateSettings("wear") { it.copy(wearDetection = on) } }
-        WearDetection.parseWorn(packet)?.let { worn -> setInEar(worn.any) }
+        WearDetection.parseWorn(packet)?.let { worn ->
+            wornSilent = false
+            setInEar(worn.any)
+        }
         WearDetection.parseLegacyReport(packet)?.let(::onLegacyWearReport)
         for ((subKey, gesture) in GESTURE_SUB_KEYS) {
             Gestures.parse(gesture, packet)
@@ -909,19 +913,16 @@ class BudsController(
     private fun onLegacyWearReport(reported: Boolean) {
         if (wornSilent) return setInEar(reported)
         wornJob?.cancel()
-        wornJob = scope.launch {
-            if (!readWorn() && session != null) {
-                wornSilent = true
-                setInEar(reported)
-            }
-        }
+        wornJob = scope.launch { if (!readWorn() && session != null) setInEar(reported) }
     }
 
     /** Asks which earbuds are worn; the reply reaches the state like a push. False when it was not answered. */
     private suspend fun readWorn(): Boolean {
         val current = session ?: return false
-        return current.request(WearDetection.readWorn(), timeoutMillis = OPTIONAL_READ_MILLIS, retries = 0, countsTowardGiveUp = false)
+        val answered = current.request(WearDetection.readWorn(), timeoutMillis = OPTIONAL_READ_MILLIS, retries = 0, countsTowardGiveUp = false)
             .getOrNull()?.let(WearDetection::parseWorn) != null
+        if (!answered && session === current) wornSilent = true
+        return answered
     }
 
     /** Not read at connect: the vendor app also asks only when it needs the answer, and some models push changes. */
