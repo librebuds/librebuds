@@ -48,6 +48,9 @@ import io.github.librebuds.ui.components.StyledListScope
 import io.github.librebuds.ui.components.StyledSlider
 import io.github.librebuds.ui.components.StyledToggle
 import io.github.librebuds.ui.model.CustomEqualizerModel
+import io.github.librebuds.ui.model.OptionGroup
+import io.github.librebuds.ui.model.Picker
+import io.github.librebuds.ui.model.SettingOption
 import io.github.librebuds.ui.model.SettingsModel
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
@@ -96,6 +99,81 @@ internal fun AdaptiveAudioSection(model: SettingsModel, note: String?, onChange:
                 onCheckedChange = { onChange(SettingChange.FeatureValue(feature, if (it) 1 else 0)) }
             )
         }
+    }
+}
+
+/** The experimental note, if any, and [hint] as one description. */
+private fun noteWith(note: String?, hint: String): String = listOfNotNull(note, hint).joinToString("\n")
+
+/**
+ * Spatial audio mode and room. Where turning it on would also move the audio priority, a sheet says
+ * so and asks first.
+ */
+@Composable
+internal fun SpatialAudioSection(model: SettingsModel, note: String?, open: (PickerRequest) -> Unit, onChange: (SettingChange) -> Unit) {
+    val spatial = model.spatialAudio ?: return
+    val movesPriority by rememberUpdatedState(spatial.movesPriority)
+    var asked by remember { mutableStateOf<Int?>(null) }
+    fun choose(mode: Int) = onChange(SettingChange.FeatureValue(Feature.SPATIAL_AUDIO, mode))
+    StyledList(title = stringResource(R.string.section_spatial_audio), description = noteWith(note, stringResource(R.string.spatial_hint))) {
+        PickerRow(stringResource(R.string.spatial_mode), spatial.mode, open, live = { it.spatialAudio?.mode }) { mode ->
+            if (movesPriority && mode != FeatureSwitch.SPATIAL_OFF) asked = mode else choose(mode)
+        }
+        spatial.room?.let { picker ->
+            PickerRow(stringResource(R.string.spatial_room), picker, open, live = { it.spatialAudio?.room }) {
+                onChange(SettingChange.FeatureValue(Feature.SPATIAL_AUDIO, it, FeatureSwitch.SPATIAL_ROOM))
+            }
+        }
+    }
+    StyledBottomSheet(visible = asked != null, onDismiss = { asked = null }, backdrop = rememberLayerBackdrop()) { _, _ ->
+        Column(
+            modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(text = stringResource(R.string.spatial_priority_title), style = MaterialTheme.typography.titleMedium)
+            Text(text = stringResource(R.string.spatial_priority_message), style = MaterialTheme.typography.bodyMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                val backdrop = rememberLayerBackdrop()
+                StyledButton(onClick = { asked = null }, backdrop = backdrop, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.cancel), style = MaterialTheme.typography.labelLarge)
+                }
+                StyledButton(onClick = { asked?.let(::choose); asked = null }, backdrop = backdrop, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.spatial_priority_confirm), style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+    }
+}
+
+/** Charging case sounds: a toggle, or a choice with nothing ticked while the earbuds do not know the state. */
+@Composable
+internal fun CaseToneSection(model: SettingsModel, note: String?, open: (PickerRequest) -> Unit, onChange: (SettingChange) -> Unit) {
+    val tone = model.caseTone ?: return
+    val label = stringResource(R.string.case_tone)
+    val notReported = stringResource(R.string.not_reported)
+    StyledList(title = stringResource(R.string.section_case), description = noteWith(note, stringResource(R.string.case_tone_hint))) {
+        val enabled = tone.enabled
+        if (enabled != null) {
+            StyledToggle(label = label, checked = enabled, onCheckedChange = { onChange(SettingChange.CaseToneChange(it)) })
+        } else {
+            val picker = Picker(null, listOf(SettingOption(1, "on"), SettingOption(0, "off")), OptionGroup.CASE_TONE)
+            PickerRow(label, picker, open, live = { m -> picker.takeIf { m.caseTone != null } }, describe = { notReported }) {
+                onChange(SettingChange.CaseToneChange(it == 1))
+            }
+        }
+    }
+}
+
+/** Each earbud battery's charge cycles, read-only. */
+@Composable
+internal fun BatteryCyclesSection(model: SettingsModel, note: String?) {
+    val cycles = model.batteryCycles ?: return
+    val unknown = stringResource(R.string.battery_unknown)
+    StyledList(title = stringResource(R.string.section_battery), description = note) {
+        StyledListItem(
+            name = stringResource(R.string.battery_cycles),
+            description = stringResource(R.string.battery_cycles_value, cycles.left?.toString() ?: unknown, cycles.right?.toString() ?: unknown)
+        )
     }
 }
 

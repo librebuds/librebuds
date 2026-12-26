@@ -35,6 +35,7 @@ import io.github.librebuds.ui.model.Picker
 import io.github.librebuds.ui.model.SettingsModel
 import io.github.librebuds.ui.model.keyOf
 import io.github.librebuds.ui.model.labelOf
+import io.github.librebuds.ui.model.languageName
 import io.github.librebuds.ui.model.optionLabelRes
 
 /**
@@ -94,6 +95,7 @@ fun DeviceSettingsSections(
             model.customEqualizer?.let { custom -> CustomEqualizerRow(custom, onChange) }
         }
     }
+    SpatialAudioSection(model, note("spatialAudio"), open, onChange)
     if (model.hasSound) {
         // The sound controls come from different capabilities, so each one carries its own note.
         val experimentalShort = stringResource(R.string.experimental_short)
@@ -126,12 +128,17 @@ fun DeviceSettingsSections(
                         onChange(SettingChange.PickupModeChange(it))
                     }
                 }
-                // Read-only: language writes are out of scope.
                 model.language?.let { language ->
-                    StyledListItem(
-                        name = stringResource(R.string.voice_language),
-                        description = described("language", language.current ?: stringResource(R.string.not_reported))
-                    )
+                    val name = stringResource(R.string.voice_language)
+                    val current = language.current?.let(::languageName) ?: stringResource(R.string.not_reported)
+                    val picker = language.picker
+                    if (picker == null) {
+                        StyledListItem(name = name, description = described("language", current))
+                    } else {
+                        PickerRow(name, picker, open, live = { it.language?.picker }, describe = { described("languageWrite", current) }) { index ->
+                            language.tags.getOrNull(index)?.let { onChange(SettingChange.LanguageChange(it)) }
+                        }
+                    }
                 }
             }
         }
@@ -144,13 +151,15 @@ fun DeviceSettingsSections(
             }
             // Below the row in both design systems (a list description sits above the items in Material).
             Text(
-                text = stringResource(R.string.sound_quality_hint),
+                text = stringResource(if (model.spatialAudio?.holdsPriority == true) R.string.spatial_holds_priority else R.string.sound_quality_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
             )
         }
     }
+    CaseToneSection(model, note("caseTone"), open, onChange)
+    BatteryCyclesSection(model, note("batteryCycles"))
     model.findEarbuds?.let { ringing -> FindEarbudsSection(ringing, note("findEarbuds"), onRing) }
     model.multipointEnabled?.let { enabled ->
         StyledList(title = stringResource(R.string.section_multipoint), description = note("multipoint")) {

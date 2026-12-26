@@ -4,7 +4,9 @@ package io.github.librebuds.state
 import io.github.librebuds.protocol.command.AncMode
 import io.github.librebuds.protocol.command.AncState
 import io.github.librebuds.protocol.command.BatteryState
+import io.github.librebuds.protocol.command.CaseToneState
 import io.github.librebuds.protocol.command.CustomPreset
+import io.github.librebuds.protocol.command.CycleCounts
 import io.github.librebuds.protocol.command.EqualizerState
 import io.github.librebuds.protocol.command.Feature
 import io.github.librebuds.protocol.command.FeatureAbilities
@@ -63,10 +65,11 @@ class DemoBudsRepository(
                 soundQuality = 1,
                 language = LanguageInfo(current = "en-GB", supported = listOf("en-GB", "de-DE")),
                 // Every feature switch, pinch slot and extra is answered, so each model's sections can be seen.
-                abilities = FeatureAbilities(needsReply = false, capabilities = mapOf(0x03 to 1, 0x07 to 1, 0x09 to 0, 0x0B to 1, 0x19 to 0)),
+                abilities = FeatureAbilities(needsReply = false, capabilities = mapOf(0x03 to 1, 0x07 to 1, 0x09 to 0, 0x0B to 1, 0x19 to 0, 0x16 to 0)),
                 features = mapOf(
                     Feature.EAR_TIP to FeatureState(Feature.EAR_TIP.key, 1),
                     Feature.HEAD_CONTROL to FeatureState(Feature.HEAD_CONTROL.key, 1, 1, 2),
+                    Feature.SPATIAL_AUDIO to FeatureState(Feature.SPATIAL_AUDIO.key, 2, 0),
                 ),
                 pinch = listOf(PinchSlot(0, 1) to 0, PinchSlot(1, 1) to 1, PinchSlot(0, 2) to 2, PinchSlot(1, 2) to 4, PinchSlot(2, 2) to 3, PinchSlot(3, 0) to 6)
                     .associate { (slot, value) -> slot to PinchSetting(slot, value, if (slot.type == 3) 5 else value) },
@@ -75,6 +78,8 @@ class DemoBudsRepository(
                 hdCall = false,
                 pickupMode = 1,
                 ringing = mapOf(Side.LEFT to false, Side.RIGHT to false),
+                caseTone = CaseToneState(supported = true, enabled = true),
+                batteryCycles = CycleCounts(left = 42, right = 45),
             ),
             multipointEnabled = true,
             hosts = listOf(
