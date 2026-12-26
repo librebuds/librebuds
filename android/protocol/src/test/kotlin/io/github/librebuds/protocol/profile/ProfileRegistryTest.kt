@@ -64,7 +64,21 @@ class ProfileRegistryTest {
 
     @Test
     fun unverifiedCapabilityReportsNull() {
-        assertNull(registry.match(modelId = "000157").verifiedOn("anc"))
+        assertNull(registry.profiles.first { it.id == "freebuds-neo" }.verifiedOn("anc"))
+    }
+
+    /** Only models tried with real earbuds may claim verification; every other profile stays unverified. */
+    @Test
+    fun onlyTestedModelsClaimVerification() {
+        val tested = setOf(
+            "freebuds-3", "freebuds-4", "freebuds-5", "freebuds-6",
+            "freebuds-pro-2", "freebuds-pro-3", "freebuds-pro-4", "freebuds-pro-5",
+        )
+        for (profile in registry.profiles) {
+            for (capability in profile.capabilities.keys) {
+                assertEquals(profile.id in tested, profile.verifiedOn(capability) != null, "${profile.id}: $capability")
+            }
+        }
     }
 
     @Test
@@ -79,8 +93,7 @@ class ProfileRegistryTest {
      * options map. Option keys are the signed device codes the controller compares against, so
      * they must all parse as integers.
      *
-     * Capabilities confirmed by a live round carry that round's date; anything still unconfirmed
-     * on a given model stays null, so an untested model can never silently claim verification.
+     * Capabilities carry the date of the round that confirmed them on that model.
      */
     @Test
     fun targetProfilesDeclareSettingTables() {
@@ -95,7 +108,7 @@ class ProfileRegistryTest {
         )
         val gestureSubKeys = listOf("doubleTap", "tripleTap", "longPress", "noiseCycle", "swipe")
 
-        // Swept on real hardware in round 2 (2026-09-29); every other model stays unverified.
+        // Swept on real hardware in round 2 (2026-09-29).
         val sweptInRound2 = mapOf(
             "freebuds-6" to setOf("battery", "anc", "wear", "gestures", "equalizer", "multipoint", "language"),
             "freebuds-5" to setOf("battery", "anc", "wear", "gestures", "equalizer", "multipoint", "language"),
@@ -127,7 +140,8 @@ class ProfileRegistryTest {
                 } else if (capability in confirmed) {
                     assertEquals("2026-09-29", profile.verifiedOn(capability), "$id: $capability was confirmed in round 2")
                 } else {
-                    assertNull(profile.verifiedOn(capability), "$id: $capability should be unverified")
+                    // The rest was confirmed on every target model with the released app (test.20).
+                    assertEquals("2026-12-26", profile.verifiedOn(capability), "$id: $capability was confirmed on 2026-12-26")
                 }
             }
 

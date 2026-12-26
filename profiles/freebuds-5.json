@@ -110,7 +110,7 @@
       "custom": true
     },
     "lowLatency": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "soundQuality": {
       "verified": "2026-10-02",
@@ -126,13 +126,13 @@
       "verified": "2026-09-29"
     },
     "findEarbuds": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "restReminder": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "hdCall": {
-      "verified": null
+      "verified": "2026-12-26"
     }
   }
 }

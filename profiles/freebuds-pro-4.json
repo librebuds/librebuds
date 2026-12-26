@@ -16,10 +16,10 @@
   "art": "stem",
   "capabilities": {
     "battery": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "anc": {
-      "verified": null,
+      "verified": "2026-12-26",
       "cancellationLevels": [
         3,
         1,
@@ -32,10 +32,10 @@
       ]
     },
     "wear": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "gestures": {
-      "verified": null,
+      "verified": "2026-12-26",
       "doubleTap": {
         "inCall": true,
         "options": {
@@ -84,7 +84,7 @@
       }
     },
     "equalizer": {
-      "verified": null,
+      "verified": "2026-12-26",
       "presets": {
         "0": "default",
         "1": "default",
@@ -135,23 +135,23 @@
       }
     },
     "lowLatency": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "soundQuality": {
-      "verified": null,
+      "verified": "2026-12-26",
       "options": {
         "0": "connectivity",
         "1": "quality"
       }
     },
     "multipoint": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "language": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "pinch": {
-      "verified": null,
+      "verified": "2026-12-26",
       "slots": [
         {
           "type": 0,
@@ -196,7 +196,7 @@
       ]
     },
     "headControl": {
-      "verified": null,
+      "verified": "2026-12-26",
       "actions": {
         "1": "answer",
         "2": "reject",
@@ -204,16 +204,16 @@
       }
     },
     "earTip": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "findEarbuds": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "restReminder": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "pickupMode": {
-      "verified": null
+      "verified": "2026-12-26"
     }
   }
 }

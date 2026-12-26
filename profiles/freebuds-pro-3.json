@@ -127,10 +127,10 @@
       }
     },
     "lowLatency": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "soundQuality": {
-      "verified": null,
+      "verified": "2026-12-26",
       "options": {
         "0": "connectivity",
         "1": "quality"
@@ -143,7 +143,7 @@
       "verified": "2026-09-29"
     },
     "pinch": {
-      "verified": null,
+      "verified": "2026-12-26",
       "slots": [
         {
           "type": 0,
@@ -188,13 +188,13 @@
       ]
     },
     "findEarbuds": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "restReminder": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "pickupMode": {
-      "verified": null
+      "verified": "2026-12-26"
     }
   }
 }

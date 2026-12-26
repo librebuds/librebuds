@@ -39,10 +39,10 @@
       ]
     },
     "wear": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "gestures": {
-      "verified": null,
+      "verified": "2026-12-26",
       "longPress": {
         "options": {
           "10": "switch_anc",
@@ -71,7 +71,7 @@
       }
     },
     "equalizer": {
-      "verified": null,
+      "verified": "2026-12-26",
       "presets": {
         "0": "default",
         "1": "default",
@@ -122,23 +122,23 @@
       }
     },
     "soundQuality": {
-      "verified": null,
+      "verified": "2026-12-26",
       "options": {
         "0": "connectivity",
         "1": "quality"
       }
     },
     "multipoint": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "language": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "lowLatency": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "pinch": {
-      "verified": null,
+      "verified": "2026-12-26",
       "slots": [
         {
           "type": 0,
@@ -183,13 +183,13 @@
       ]
     },
     "findEarbuds": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "restReminder": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "hdCall": {
-      "verified": null
+      "verified": "2026-12-26"
     }
   }
 }

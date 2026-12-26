@@ -143,10 +143,10 @@
       }
     },
     "lowLatency": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "soundQuality": {
-      "verified": null,
+      "verified": "2026-12-26",
       "options": {
         "0": "connectivity",
         "1": "quality"
@@ -159,16 +159,16 @@
       "verified": "2026-09-29"
     },
     "singleBudAnc": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "dropDetection": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "adaptiveVolume": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "headControl": {
-      "verified": null,
+      "verified": "2026-12-26",
       "actions": {
         "1": "answer",
         "2": "reject",
@@ -176,13 +176,13 @@
       }
     },
     "findEarbuds": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "restReminder": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "pickupMode": {
-      "verified": null
+      "verified": "2026-12-26"
     }
   }
 }

@@ -72,15 +72,15 @@ confirmed on a given model are labelled *Experimental* in the app.
 | --- | --- | --- | --- |
 | FreeBuds 5 | ✅ Tested on hardware | Full | Model animation |
 | FreeBuds Pro 5 | ✅ Tested on hardware | Full | Model animation |
-| FreeBuds 6 | 🟡 Expected to work | Full | Model animation |
-| FreeBuds Pro 2 | 🟡 Expected to work | Full | Model animation |
-| FreeBuds Pro 3 | 🟡 Expected to work | Full | Model animation |
-| FreeBuds Pro 4 | 🟡 Expected to work | Full | Model animation |
-| FreeBuds 4 | 🟡 Expected to work | Full | Model animation |
-| FreeBuds 3 | 🟡 Expected to work | Battery, noise control | Model animation |
+| FreeBuds 6 | ✅ Tested on hardware | Full | Model animation |
+| FreeBuds Pro 2 | ✅ Tested on hardware | Full | Model animation |
+| FreeBuds Pro 3 | ✅ Tested on hardware | Full | Model animation |
+| FreeBuds Pro 4 | ✅ Tested on hardware | Full | Model animation |
+| FreeBuds 4 | ✅ Tested on hardware | Full | Model animation |
+| FreeBuds 3 | ✅ Tested on hardware | Battery, noise control | Model animation |
 
 <details>
-<summary><b>Other models with basic support</b> (battery and noise control, expected to work)</summary>
+<summary>🟡 <b>Other models with basic support</b> (battery and noise control, expected to work)</summary>
 
 <br />
 

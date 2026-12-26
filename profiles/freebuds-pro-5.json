@@ -133,17 +133,17 @@
       "verified": "2026-10-03"
     },
     "soundQuality": {
-      "verified": null,
+      "verified": "2026-12-26",
       "options": {
         "0": "connectivity",
         "1": "quality"
       }
     },
     "multipoint": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "language": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "pinch": {
       "verified": "2026-10-03",
@@ -209,7 +209,7 @@
       "verified": "2026-10-03"
     },
     "earTip": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "headControl": {
       "verified": "2026-10-03",
@@ -223,7 +223,7 @@
       "verified": "2026-10-03"
     },
     "restReminder": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "pickupMode": {
       "verified": "2026-10-03"

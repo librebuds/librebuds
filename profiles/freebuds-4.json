@@ -16,10 +16,10 @@
   "art": "round",
   "capabilities": {
     "battery": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "anc": {
-      "verified": null,
+      "verified": "2026-12-26",
       "modes": [
         "off",
         "cancellation"
@@ -30,10 +30,10 @@
       ]
     },
     "wear": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "gestures": {
-      "verified": null,
+      "verified": "2026-12-26",
       "doubleTap": {
         "options": {
           "1": "pause",
@@ -55,7 +55,7 @@
       }
     },
     "equalizer": {
-      "verified": null,
+      "verified": "2026-12-26",
       "presets": {
         "0": "default",
         "1": "default",
@@ -77,16 +77,16 @@
       }
     },
     "findEarbuds": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "restReminder": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "hdCall": {
-      "verified": null
+      "verified": "2026-12-26"
     },
     "pickupMode": {
-      "verified": null
+      "verified": "2026-12-26"
     }
   }
 }
