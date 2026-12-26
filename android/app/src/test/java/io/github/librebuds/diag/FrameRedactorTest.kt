@@ -3,6 +3,8 @@ package io.github.librebuds.diag
 
 import io.github.librebuds.protocol.CommandId
 import io.github.librebuds.protocol.Packet
+import io.github.librebuds.protocol.command.BatteryCycles
+import io.github.librebuds.protocol.command.CycleCounts
 import io.github.librebuds.protocol.command.DeviceInfoCommand
 import io.github.librebuds.protocol.command.HostAction
 import io.github.librebuds.protocol.command.Multipoint
@@ -102,6 +104,25 @@ class FrameRedactorTest {
         assertArrayEquals("66 55 00 00 00 00".hexToBytes(), tlvs[1].value)
         assertEquals("XXX", String(tlvs[2].value))
         assertArrayEquals(byteArrayOf(0, 9), tlvs[3].value)
+    }
+
+    @Test
+    fun batterySerialsAreHiddenAndTheCyclesKept() {
+        val left = "TESTBATTERYLEFT1"
+        val report = Packet(
+            CommandId(0x2B, 0xB4),
+            listOf(Tlv.of(1, 0x0D), Tlv.of(2, 0x2C, 0x01), Tlv.of(3, 5, 0), Tlv(4, left.toByteArray()), Tlv(5, "TESTBATTERYRIGHT".toByteArray())),
+        ).toFrame()
+        val result = single(report)
+        assertTrue(result.redacted)
+        val packet = decode(result.bytes!!)
+        assertEquals("X".repeat(16), String(packet.find(4)!!))
+        assertEquals("X".repeat(16), String(packet.find(5)!!))
+        assertEquals(CycleCounts(300, 5), BatteryCycles.parse(packet))
+        // Switch states and the status record stay readable.
+        for (hex in listOf("2B B4 01 01 18 02 01 02 03 01 01", "2B B4 7F 04 00 01 86 A3")) {
+            assertFalse(hex, single(Packet.fromPayload(hex.hexToBytes())!!.toFrame()).redacted)
+        }
     }
 
     @Test

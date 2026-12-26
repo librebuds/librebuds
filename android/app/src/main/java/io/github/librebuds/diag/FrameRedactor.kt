@@ -4,7 +4,9 @@ package io.github.librebuds.diag
 import io.github.librebuds.protocol.CommandId
 import io.github.librebuds.protocol.Packet
 import io.github.librebuds.protocol.command.DeviceInfoCommand
+import io.github.librebuds.protocol.command.FeatureSwitch
 import io.github.librebuds.protocol.command.Multipoint
+import io.github.librebuds.protocol.command.Status
 import io.github.librebuds.protocol.frame.Crc16
 import io.github.librebuds.protocol.frame.FrameReassembler
 import io.github.librebuds.protocol.frame.LinkFrame
@@ -18,8 +20,9 @@ import io.github.librebuds.protocol.frame.LinkFrame
  * is parsed (fragments are joined into their message first) and, for the commands below, patched
  * in place. Hidden values become 'X' bytes of the same length: every 01/07 field except the
  * allowlisted versions and model codes (3, 7, 10, 15) and the address (27), so the serial (9)
- * and the earbud serials (24) never leave; the 2B/31 host name (9); and 2B/36 records other than
- * 1- or 2-byte codes, since that push is not documented. Each address (01/07 TLV 27, 2B/31 TLV 4,
+ * and the earbud serials (24) never leave; the 2B/31 host name (9); 2B/36 records other than
+ * 1- or 2-byte codes, since that push is not documented; and 2B/B4 records longer than two bytes
+ * except the status, since they hold the batteries' serial numbers or a phone's address. Each address (01/07 TLV 27, 2B/31 TLV 4,
  * 2B/32 TLV 1, the address TLV of 2B/33, 6-byte 2B/36 records) keeps only the two bytes
  * [EventLog.maskMacs] keeps, the rest becoming 00. Addresses travel least-significant byte
  * first, so those are the first two bytes on the wire: 66 55 44 33 22 11 (11:22:33:44:55:66)
@@ -195,6 +198,7 @@ object FrameRedactor {
             size == MAC_SIZE -> Rule.MAC
             else -> Rule.HIDE
         }
+        FeatureSwitch.SWITCH -> if (size <= 2 || type == Status.TYPE) Rule.KEEP else Rule.HIDE
         else -> Rule.KEEP
     }
 }
