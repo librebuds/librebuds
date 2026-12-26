@@ -64,19 +64,24 @@ class ProfileRegistryTest {
 
     @Test
     fun unverifiedCapabilityReportsNull() {
-        assertNull(registry.profiles.first { it.id == "freebuds-neo" }.verifiedOn("anc"))
+        assertNull(registry.profiles.first { it.id == "freebuds-7" }.verifiedOn("anc"))
     }
 
-    /** Only models tried with real earbuds may claim verification; every other profile stays unverified. */
+    /**
+     * Only models tried with real earbuds may claim verification; every other profile stays unverified.
+     * FreeBuds Neo was tried with the Windows client only, and just the capabilities listed here held.
+     */
     @Test
     fun onlyTestedModelsClaimVerification() {
         val tested = setOf(
             "freebuds-3", "freebuds-4", "freebuds-5", "freebuds-6",
             "freebuds-pro-2", "freebuds-pro-3", "freebuds-pro-4", "freebuds-pro-5",
         )
+        val partlyTested = mapOf("freebuds-neo" to setOf("battery", "anc", "gestures", "equalizer"))
         for (profile in registry.profiles) {
             for (capability in profile.capabilities.keys) {
-                assertEquals(profile.id in tested, profile.verifiedOn(capability) != null, "${profile.id}: $capability")
+                val expected = profile.id in tested || capability in partlyTested[profile.id].orEmpty()
+                assertEquals(expected, profile.verifiedOn(capability) != null, "${profile.id}: $capability")
             }
         }
     }
@@ -194,5 +199,28 @@ class ProfileRegistryTest {
         val pro5DoubleTap = gestureEntry("freebuds-pro-5", "doubleTap")
         assertEquals(true, (pro5DoubleTap?.get("bothSides") as? JsonPrimitive)?.booleanOrNull)
         assertEquals(listOf(1, -1), codes(pro5DoubleTap, "options"))
+    }
+
+    @Test
+    fun freebudsNeoOffersOnlyWhatTheEarbudsConfirmed() {
+        val neo = registry.match(sku = "BTFT0029")
+        assertEquals("freebuds-neo", neo.id)
+        assertEquals(setOf("battery", "anc", "wear", "gestures", "equalizer", "multipoint"), neo.capabilities.keys)
+        for (capability in listOf("battery", "anc", "gestures", "equalizer")) assertEquals("2026-12-14", neo.verifiedOn(capability), capability)
+        assertNull(neo.verifiedOn("wear"), "pausing was not seen")
+        assertNull(neo.verifiedOn("multipoint"), "switching it may drop media controls")
+
+        assertEquals(listOf(3, 1, 0, 2), neo.cancellationLevels())
+        assertEquals(listOf(2, 1), neo.awarenessModes())
+        assertFalse(neo.hasAwarenessLevel())
+        assertEquals(listOf(1, 2, 7, 0, -1), codes(gestureEntry("freebuds-neo", "doubleTap"), "options"))
+        assertEquals(listOf(0, -1), codes(gestureEntry("freebuds-neo", "doubleTap"), "inCallOptions"))
+        assertEquals(listOf(2, 7, -1), codes(gestureEntry("freebuds-neo", "tripleTap"), "options"))
+        assertEquals(listOf(10, -1), codes(gestureEntry("freebuds-neo", "longPress"), "options"))
+        assertNull(gestureEntry("freebuds-neo", "longPress")?.get("inCall"))
+        assertEquals(listOf(1, 2, 3, 4), codes(gestureEntry("freebuds-neo", "noiseCycle"), "options"))
+        assertEquals(listOf(0, -1), codes(gestureEntry("freebuds-neo", "swipe"), "options"))
+        assertEquals(setOf("1", "5", "2", "3", "9"), (neo.capabilities.getValue("equalizer")["presets"] as JsonObject).keys)
+        assertFalse(neo.customEqualizer())
     }
 }
