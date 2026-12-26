@@ -51,7 +51,9 @@ import io.github.librebuds.state.PairHistory
 import io.github.librebuds.state.batterySummary
 import io.github.librebuds.ui.components.ProductArt
 import io.github.librebuds.ui.model.Battery
+import io.github.librebuds.ui.model.NoiseControlMode
 import io.github.librebuds.ui.model.toUiBatteries
+import io.github.librebuds.widget.NoiseControlWidget
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -112,6 +114,9 @@ class BudsService : Service() {
     // and the name of the first paired FreeBuds connected to the phone, for the notification.
     private var profilesRead = false
     private var phonePair: String? = null
+
+    // What the notification shows right now; the state changes far more often than this does.
+    private var shown: Shown? = null
 
     // False once this instance is destroyed; a read still in flight then decides nothing.
     private var alive = true
@@ -174,7 +179,9 @@ class BudsService : Service() {
     }
 
     private fun enterForeground(state: BudsState): Boolean = try {
-        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(state), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+        val next = toShow(state)
+        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(next), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+        shown = next
         true
     } catch (e: ForegroundServiceStartNotAllowedException) {
         Log.w(TAG, "Not allowed to start the connection service now", e)
@@ -347,43 +354,89 @@ class BudsService : Service() {
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
     }
 
-    /** Without POST_NOTIFICATIONS the update is dropped; the service keeps running. */
+    /** Posts only what differs from [shown]. Without POST_NOTIFICATIONS the update is dropped; the service keeps running. */
     private fun postNotification(state: BudsState) {
         if (!running) return
-        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(state))
+        val next = toShow(state)
+        if (next == shown) return
+        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(next))
+        shown = next
     }
 
-    private fun notification(state: BudsState): Notification {
-        val content = notificationContent(
-            state,
-            appName = getString(R.string.app_name),
-            connected = getString(R.string.buds_connected),
-            connecting = getString(R.string.connecting),
-            takenOver = getString(R.string.controlled_by_other),
-            phonePair = phonePair,
+    private fun toShow(state: BudsState): Shown {
+        val preferences = AppPreferences(this)
+        return Shown(
+            content = notificationContent(
+                state,
+                appName = getString(R.string.app_name),
+                connected = getString(R.string.buds_connected),
+                connecting = getString(R.string.connecting),
+                takenOver = getString(R.string.controlled_by_other),
+                phonePair = phonePair,
+            ),
+            address = state.linkedAddress(),
+            live = if (preferences.liveUpdates) liveContent(state, LibreBudsApp.from(this).profile(state.profileId), preferences.showOffMode) else null,
+            allowed = getSystemService(NotificationManager::class.java).areNotificationsEnabled(),
         )
+    }
+
+    private fun notification(shown: Shown): Notification {
         val open = PendingIntent.getActivity(
             this, 0,
-            MainActivity.openIntent(this, state.linkedAddress()),
+            MainActivity.openIntent(this, shown.address),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+        return NotificationCompat.Builder(this, if (shown.live == null) CHANNEL_ID else liveChannel())
             .setSmallIcon(R.drawable.ic_buds)
             .setColor(ContextCompat.getColor(this, R.color.notification_accent))
-            .setContentTitle(content.title)
-            .setContentText(content.text)
+            .setContentTitle(shown.content.title)
+            .setContentText(shown.content.text)
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
             .setShowWhen(false)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .apply { shown.live?.let { addLiveUpdate(this, it) } }
             .build()
+    }
+
+    /**
+     * The channel for Live Updates, made on first use. Android hides silent channels like [CHANNEL_ID] from
+     * the lock screen by default, promoted or not, so this one has default importance but no sound or vibration.
+     */
+    private fun liveChannel(): String {
+        val channel = NotificationChannel(LIVE_CHANNEL_ID, getString(R.string.live_updates), NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = getString(R.string.live_updates_description)
+            setShowBadge(false)
+            setSound(null, null)
+            enableVibration(false)
+        }
+        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        return LIVE_CHANNEL_ID
+    }
+
+    /**
+     * Asks Android to promote the notification. It meets the other conditions as it is: ongoing, with a
+     * title, standard style, no custom view, not colorized, no group summary, channel above IMPORTANCE_MIN.
+     */
+    private fun addLiveUpdate(builder: NotificationCompat.Builder, live: LiveContent) {
+        builder.setRequestPromotedOngoing(true).setShortCriticalText(live.chip)
+        live.modes.forEach { mode ->
+            val (icon, label) = when (mode) {
+                NoiseControlMode.OFF -> R.drawable.ic_mode_off to R.string.off
+                NoiseControlMode.NOISE_CANCELLATION -> R.drawable.ic_mode_cancellation to R.string.noise_cancellation
+                NoiseControlMode.AWARENESS -> R.drawable.ic_mode_awareness to R.string.awareness
+            }
+            val text = getString(label).let { if (mode == live.current) getString(R.string.current_mode, it) else it }
+            builder.addAction(icon, text, NoiseControlWidget.modeIntent(this, mode.anc))
+        }
     }
 
     companion object {
         private const val TAG = "BudsService"
         private const val CHANNEL_ID = "connection"
+        private const val LIVE_CHANNEL_ID = "live_update"
         private const val NOTIFICATION_ID = 1
         private const val ACTION_START = "io.github.librebuds.action.START"
         private const val EXTRA_ADDRESS = "address"
@@ -463,6 +516,12 @@ class BudsService : Service() {
 
 /** What [BudsService] reads in the background before deciding: Bluetooth on, the paired FreeBuds (null without permission), the pair history. */
 private data class Snapshot(val bluetoothOn: Boolean, val buds: List<DetectedBuds>?, val history: Map<String, Long>)
+
+/**
+ * Everything the notification is built from, so an equal one is not posted again. [allowed] is whether
+ * the user lets the app post at all: once granted, the notification has to be posted anew.
+ */
+private data class Shown(val content: NotificationContent, val address: String?, val live: LiveContent?, val allowed: Boolean)
 
 /** The notification's title and line. */
 data class NotificationContent(val title: String, val text: String)

@@ -23,12 +23,14 @@ import io.github.librebuds.companion.disambiguatedLabels
 import io.github.librebuds.popup.PopupPresenter
 import io.github.librebuds.popup.artFor
 import io.github.librebuds.popup.demoPopupModel
+import io.github.librebuds.service.BudsService
 import io.github.librebuds.state.AppPreferences
 import io.github.librebuds.state.DEMO_ADDRESS
 import io.github.librebuds.ui.screens.DeviceScreen
 import io.github.librebuds.ui.screens.HomeScreen
 import io.github.librebuds.ui.screens.MultipointScreen
 import io.github.librebuds.ui.screens.SettingsScreen
+import io.github.librebuds.ui.screens.rememberLiveUpdateAccess
 import io.github.librebuds.ui.screens.onboarding.OnboardingScreen
 import io.github.librebuds.ui.screens.onboarding.openAppDetailsSettings
 import io.github.librebuds.ui.screens.onboarding.rememberOverlayAccess
@@ -166,6 +168,8 @@ fun AppRoot(
                         onShowOffModeChange = {
                             showOffMode = it
                             preferences.showOffMode = it
+                            // The Live Update's buttons follow this setting; a start posts the notification again.
+                            if (preferences.liveUpdates) BudsService.start(context)
                         },
                         showIsland = showIsland,
                         onShowIslandChange = {
@@ -193,6 +197,7 @@ fun AppRoot(
                             automationEnabled = it
                             preferences.automationEnabled = it
                         },
+                        liveUpdates = rememberLiveUpdateAccess(preferences),
                         overlay = overlay,
                         onOpenAppInfo = { openAppDetailsSettings(context) },
                         demoMode = demoMode,

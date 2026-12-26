@@ -44,6 +44,11 @@ class AppPreferences(context: Context) {
         get() = prefs.getBoolean("automation_enabled", false)
         set(value) = prefs.edit { putBoolean("automation_enabled", value) }
 
+    /** Whether the connection notification asks to be an Android Live Update, with noise control buttons. */
+    var liveUpdates: Boolean
+        get() = prefs.getBoolean("live_updates", false)
+        set(value) = prefs.edit { putBoolean("live_updates", value) }
+
     /** Whether a case-open beacon may raise the popup; the beacon scan runs only while this is on. */
     var popupEnabled: Boolean
         get() = prefs.getBoolean("popup_enabled", true)

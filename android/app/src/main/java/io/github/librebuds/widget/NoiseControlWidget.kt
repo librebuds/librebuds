@@ -89,7 +89,8 @@ class NoiseControlWidget : AppWidgetProvider() {
             }
         }
 
-        private fun modeIntent(context: Context, mode: AncMode): PendingIntent {
+        /** Sets [mode] through this receiver, which is not exported; the notification buttons use it too. */
+        fun modeIntent(context: Context, mode: AncMode): PendingIntent {
             val intent = Intent(context, NoiseControlWidget::class.java)
                 .setAction(ACTION_SET_NOISE_MODE)
                 .putExtra(EXTRA_MODE, mode.code)

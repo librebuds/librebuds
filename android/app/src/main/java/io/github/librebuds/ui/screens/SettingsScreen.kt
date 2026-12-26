@@ -38,6 +38,8 @@ fun SettingsScreen(
     onPopupStyleChange: (PopupStyle) -> Unit,
     automationEnabled: Boolean,
     onAutomationEnabledChange: (Boolean) -> Unit,
+    /** Null where Android has no Live Updates; then there is no such setting. */
+    liveUpdates: LiveUpdateAccess?,
     overlay: OverlayAccess,
     onOpenAppInfo: () -> Unit,
     demoMode: Boolean,
@@ -95,6 +97,22 @@ fun SettingsScreen(
                     enabled = popupEnabled,
                     onClick = { onPopupStyleChange(if (popupStyle == PopupStyle.ISLAND) PopupStyle.CARD else PopupStyle.ISLAND) }
                 )
+                liveUpdates?.let { live ->
+                    StyledToggle(
+                        label = stringResource(R.string.live_updates),
+                        description = stringResource(R.string.live_updates_description),
+                        checked = live.enabled,
+                        onCheckedChange = live.onEnabledChange
+                    )
+                    if (live.enabled && !live.allowed) {
+                        StyledListItem(
+                            name = stringResource(R.string.live_updates_blocked),
+                            description = stringResource(R.string.live_updates_blocked_description),
+                            orientation = ListItemOrientation.Vertical,
+                            onClick = live.openSettings
+                        )
+                    }
+                }
                 StyledToggle(
                     label = stringResource(R.string.automation),
                     description = stringResource(R.string.automation_description),
