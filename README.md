@@ -61,6 +61,8 @@ Battery, noise control, gestures, equalizer and a popup when you open the case. 
 | **Quick settings tile** | Battery at a glance and noise control from the notification shade. |
 | **Widgets** | A battery widget and a noise control widget. |
 | **Connection island** | A small island when the earbuds connect or move to another device, with an undo action. |
+| **Live Update** | Optional, off by default. The lower earbud level in the status bar, and a lock screen card with noise control buttons. Needs an Android 16 version with Live Updates; the setting is hidden on other phones. |
+| **Automation** | Optional, off by default. [Control the earbuds from Tasker](#automation-tasker) and similar apps. |
 | **Material You** | Optional dynamic colours, light and dark theme. |
 
 Which settings appear depends on what your earbuds report. Settings that have not yet been
@@ -136,6 +138,59 @@ the permission again.
 
 LibreBuds has no internet permission. It does not collect or send any data. Fonts are loaded
 through Android's downloadable fonts service.
+
+## Automation (Tasker)
+
+Turn on **Control by other apps** in LibreBuds settings first. It is off by default, because while it
+is on, any app installed on the phone can use these broadcasts. With it off, LibreBuds ignores them
+and sends none.
+
+**Broadcasts LibreBuds accepts.** Send them to the package `io.github.librebuds`.
+
+| Action | Extra |
+| --- | --- |
+| `io.github.librebuds.automation.SET_NOISE_CONTROL` | `noise_control`: `off`, `noise_cancellation` or `awareness` |
+| `io.github.librebuds.automation.SET_LOW_LATENCY` | `low_latency`: `true` or `false` (`on` and `off` work too) |
+| `io.github.librebuds.automation.GET_STATE` | none |
+
+**Broadcasts LibreBuds sends.**
+
+`io.github.librebuds.automation.STATE` is sent when one of its values changes, and as the answer to
+`GET_STATE`. Values that are not known are left out. While not connected, only `connected` and
+`trigger` are sent.
+
+| Extra | Value |
+| --- | --- |
+| `trigger` | `change` or `request` |
+| `connected`, `in_ear`, `low_latency` | `true` or `false` |
+| `model` | Model name, for example `FreeBuds Pro 5` |
+| `battery_left`, `battery_right`, `battery_case` | 0 to 100 |
+| `charging_left`, `charging_right`, `charging_case` | `true` or `false` |
+| `noise_control` | `off`, `noise_cancellation` or `awareness` |
+
+`io.github.librebuds.automation.RESULT` answers each `SET_` command.
+
+| Extra | Value |
+| --- | --- |
+| `command` | `set_noise_control` or `set_low_latency` |
+| `result` | `ok` once the earbuds confirmed the change, otherwise `error` |
+| `reason` | Only with `error`: `not_connected`, `not_supported` (by this model), `invalid_value`, `rejected`, `no_reply` or `unknown` |
+
+**Example: turn on noise cancellation.** In a Tasker task, add **System → Send Intent** with
+
+- Action: `io.github.librebuds.automation.SET_NOISE_CONTROL`
+- Extra: `noise_control:noise_cancellation`
+- Package: `io.github.librebuds`
+- Target: `Broadcast Receiver`
+
+**Example: say when an earbud runs low.** Add a profile **Event → System → Intent Received** with the
+action `io.github.librebuds.automation.STATE`. Tasker turns each extra into a variable of the same
+name, so its task can be **Alert → Flash** with the text `Left earbud: %battery_left%` and the
+condition `%battery_left < 20`.
+
+LibreBuds has to be connected to the earbuds. If Android stopped the app, a command starts it, but
+Android may not let it connect from the background; the result is then `not_connected`. Setting the
+app's battery use to **Unrestricted** avoids that. After a force stop, open LibreBuds once.
 
 ## Windows
 
