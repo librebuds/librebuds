@@ -19,6 +19,7 @@ Battery, noise control, gestures, equalizer and a popup when you open the case. 
 <a href="https://github.com/librebuds/librebuds/releases"><b>Download</b></a> ·
 <a href="#features">Features</a> ·
 <a href="#supported-models">Supported models</a> ·
+<a href="#automation-tasker">Tasker</a> ·
 <a href="#faq-and-troubleshooting">FAQ</a> ·
 <a href="#building-from-source">Build</a>
 
@@ -61,7 +62,7 @@ Battery, noise control, gestures, equalizer and a popup when you open the case. 
 | **Quick settings tile** | Battery at a glance and noise control from the notification shade. |
 | **Widgets** | A battery widget and a noise control widget. |
 | **Connection island** | A small island when the earbuds connect or move to another device, with an undo action. |
-| **Live Update** | Optional, off by default. The lower earbud level in the status bar, and a lock screen card with noise control buttons. Needs an Android 16 version with Live Updates; the setting is hidden on other phones. |
+| **Live Update** | Optional, off by default. [Battery in the status bar and on the lock screen](#live-update), with noise control buttons. |
 | **Automation** | Optional, off by default. [Control the earbuds from Tasker](#automation-tasker) and similar apps. |
 | **Material You** | Optional dynamic colours, light and dark theme. |
 
@@ -139,11 +140,25 @@ the permission again.
 LibreBuds has no internet permission. It does not collect or send any data. Fonts are loaded
 through Android's downloadable fonts service.
 
+## Live Update
+
+<img src=".github/assets/screenshots/live-update.webp" width="360" alt="Lock screen with the LibreBuds Live Update: battery levels and noise control buttons" />
+
+Turn on **Live Update** in LibreBuds settings. While the earbuds are connected, the status bar shows
+the level of the earbud that runs out first, and the notification moves to the lock screen with a
+button for each noise control mode your model has.
+
+- It needs an Android 16 version with Live Updates. On other phones the setting is hidden.
+- Android has its own switch for this per app. If it is off, LibreBuds shows a row that opens it.
+- **Samsung Now Bar:** LibreBuds uses the standard Android Live Update and nothing specific to
+  Samsung. Whether One UI shows it in the Now Bar is up to Samsung, and it has not been tested.
+  Reports are welcome.
+
 ## Automation (Tasker)
 
 Turn on **Control by other apps** in LibreBuds settings first. It is off by default, because while it
 is on, any app installed on the phone can use these broadcasts. With it off, LibreBuds ignores them
-and sends none.
+and sends none. Tested with Tasker 6.7.9 and FreeBuds 6.
 
 **Broadcasts LibreBuds accepts.** Send them to the package `io.github.librebuds`.
 
@@ -167,6 +182,8 @@ and sends none.
 | `battery_left`, `battery_right`, `battery_case` | 0 to 100 |
 | `charging_left`, `charging_right`, `charging_case` | `true` or `false` |
 | `noise_control` | `off`, `noise_cancellation` or `awareness` |
+
+`in_ear` is there only once the earbuds have reported it, which not every model does.
 
 `io.github.librebuds.automation.RESULT` answers each `SET_` command.
 
@@ -192,12 +209,26 @@ LibreBuds has to be connected to the earbuds. If Android stopped the app, a comm
 Android may not let it connect from the background; the result is then `not_connected`. Setting the
 app's battery use to **Unrestricted** avoids that. After a force stop, open LibreBuds once.
 
+**Taps, pinches and head gestures cannot start a Tasker task.** The earbuds carry out the action you
+assigned to a gesture and are not known to tell the phone about the gesture itself.
+
 ## Windows
 
 The Windows app lives in a separate repository: [librebuds/librebuds-windows](https://github.com/librebuds/librebuds-windows),
 a fork of [OpenFreebuds](https://github.com/melianmiko/OpenFreebuds).
 
 ## FAQ and troubleshooting
+
+<details>
+<summary><b>Tasker commands do nothing</b></summary>
+
+<br />
+
+Check that **Control by other apps** is on in LibreBuds settings; while it is off, there is no answer
+at all. With it on, every `SET_` command is answered with a `RESULT` broadcast that says what went
+wrong, for example `not_supported` for a mode your model does not have.
+
+</details>
 
 <details>
 <summary><b>The popup does not show when I open the case</b></summary>
@@ -231,7 +262,7 @@ connect them in the Bluetooth settings, and they appear.
 
 That is normal while no FreeBuds are connected. The case popup works without it. If the icon is
 also missing with FreeBuds connected, check that notifications are allowed for LibreBuds, including
-the **FreeBuds connected** category. An earlier version had a **Hide notification** button that
+the **FreeBuds connected** category (**Live Update** when that setting is on). An earlier version had a **Hide notification** button that
 turned this category off.
 
 </details>
