@@ -90,14 +90,14 @@ confirmed on a given model are labelled *Experimental* in the app.
 
 | Family | Models |
 | --- | --- |
-| FreeBuds | 3i, 4i, 4E, 4E (no ANC, battery only), 5i, 6i, 7, 7i, Pro, Pro 2+, Studio |
-| FreeBuds SE | SE, SE 2, SE 4 ANC, SE 5 MAX |
+| FreeBuds | 3i, 4i, 4E, 4E (no ANC, battery only), 5i, 6i, 7, 7i, A1 (no ANC), Pro, Pro 2+, Studio |
+| FreeBuds SE | SE, SE 2, SE 3 (no ANC), SE 4 ANC, SE 5 MAX |
 | FreeBuds Lipstick | Lipstick, Lipstick 2 |
 | FreeClip and FreeArc | FreeClip, FreeClip 2, FreeClip 2 (Collector's Edition), FreeArc |
 | FreeLace | FreeLace, FreeLace Pro, FreeLace Pro 2 |
 | Other | W Buds, W Buds 2, Eyewear, Eyewear 2 |
 
-These models use a generic popup animation.
+A1 and SE 3 also list gestures, equalizer and low latency. These models use a generic popup animation.
 
 </details>
 

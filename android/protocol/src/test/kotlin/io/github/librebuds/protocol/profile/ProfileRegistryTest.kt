@@ -189,6 +189,29 @@ class ProfileRegistryTest {
         assertEquals(listOf(0, -1), codes(gestureEntry("freebuds-5", "swipe"), "options"))
     }
 
+    /** Neither has noise control, wear detection or multipoint, and only their apps' external finder locates them. */
+    @Test
+    fun lowEndModelsListOnlyWhatTheVendorAppOffers() {
+        val expected = setOf("battery", "gestures", "equalizer", "lowLatency")
+        for ((id, modelId, name) in listOf(Triple("freebuds-a1", "00018D", "HUAWEI FreeBuds A1"), Triple("freebuds-se-3", "00015B", "HUAWEI FreeBuds SE 3"))) {
+            assertEquals(id, registry.match(modelId = modelId).id)
+            val profile = registry.match(btName = name)
+            assertEquals(id, profile.id)
+            assertEquals(expected, profile.capabilities.keys, id)
+            assertTrue(expected.all { profile.verifiedOn(it) == null }, id)
+            assertFalse(profile.customEqualizer(), id)
+            assertEquals(listOf(0, -1), codes(gestureEntry(id, "doubleTap"), "inCallOptions"))
+            assertEquals(listOf(2, 7, -1), codes(gestureEntry(id, "tripleTap"), "options"))
+            assertEquals(listOf(0, -1), codes(gestureEntry(id, "longPress"), "inCallOptions"))
+        }
+        assertEquals(listOf(1, 2, 7, 0, -1), codes(gestureEntry("freebuds-a1", "doubleTap"), "options"))
+        // The vendor app hides the assistant on the SE 3, and the A1's press and hold works in calls only.
+        assertEquals(listOf(1, 2, 7, -1), codes(gestureEntry("freebuds-se-3", "doubleTap"), "options"))
+        assertEquals(listOf(0), codes(gestureEntry("freebuds-se-3", "doubleTap"), "hiddenOptions"))
+        assertEquals(emptyList<Int>(), codes(gestureEntry("freebuds-a1", "longPress"), "options"))
+        assertEquals(listOf(18, 19, -1), codes(gestureEntry("freebuds-se-3", "longPress"), "options"))
+    }
+
     @Test
     fun pinchModelsHaveNoTapGesturesTheyDoNotShow() {
         assertNull(gestureEntry("freebuds-pro-3", "doubleTap"))

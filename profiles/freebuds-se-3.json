@@ -1,0 +1,85 @@
+{
+  "id": "freebuds-se-3",
+  "name": "FreeBuds SE 3",
+  "match": {
+    "sku": [],
+    "modelId": [
+      "00015B"
+    ],
+    "productId": [
+      "ZAAO"
+    ],
+    "btName": [
+      "HUAWEI FreeBuds SE 3"
+    ]
+  },
+  "art": "round",
+  "capabilities": {
+    "battery": {
+      "verified": null
+    },
+    "gestures": {
+      "verified": null,
+      "doubleTap": {
+        "inCall": true,
+        "options": {
+          "1": "pause",
+          "2": "next",
+          "7": "previous",
+          "-1": "off"
+        },
+        "hiddenOptions": {
+          "0": "assistant"
+        },
+        "inCallOptions": {
+          "0": "answer_end",
+          "-1": "off"
+        }
+      },
+      "tripleTap": {
+        "options": {
+          "2": "next",
+          "7": "previous",
+          "-1": "off"
+        }
+      },
+      "longPress": {
+        "inCall": true,
+        "options": {
+          "18": "volume_up",
+          "19": "volume_down",
+          "-1": "off"
+        },
+        "inCallOptions": {
+          "0": "reject",
+          "-1": "off"
+        }
+      }
+    },
+    "equalizer": {
+      "verified": null,
+      "presets": {
+        "0": "default",
+        "1": "default",
+        "5": "default",
+        "2": "bass",
+        "3": "treble",
+        "9": "voice",
+        "10": "lively",
+        "11": "balanced",
+        "12": "classical",
+        "13": "movie",
+        "14": "gaming",
+        "15": "podcast",
+        "16": "punchy",
+        "17": "adaptive",
+        "18": "natural",
+        "19": "concert",
+        "25": "shooter"
+      }
+    },
+    "lowLatency": {
+      "verified": null
+    }
+  }
+}
