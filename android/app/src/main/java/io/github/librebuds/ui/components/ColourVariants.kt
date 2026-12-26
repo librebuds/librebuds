@@ -3,6 +3,7 @@ package io.github.librebuds.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.RawRes
+import io.github.librebuds.R
 
 /** All pictures of one model in one colour: the battery view, the thumbnail and the case-opening clips. */
 data class ColourArt(
@@ -26,7 +27,64 @@ data class ColourArt(
  * and add its entry here.
  */
 object ColourVariants {
-    val table: Map<String, Map<Int, ColourArt>> = emptyMap()
+    val table: Map<String, Map<Int, ColourArt>> = mapOf(
+        "freebuds-5" to mapOf(
+            0x00 to ColourArt(
+                left = R.drawable.battery_bud_left_freebuds_5_00,
+                right = R.drawable.battery_bud_right_freebuds_5_00,
+                case = R.drawable.battery_case_freebuds_5_00,
+                thumbnail = R.drawable.thumb_buds_freebuds_5_00,
+                clipLight = R.raw.popup_freebuds_5_00_light,
+                clipDark = R.raw.popup_freebuds_5_00_dark,
+            ),
+        ),
+        "freebuds-6" to mapOf(
+            0x02 to ColourArt(
+                left = R.drawable.battery_bud_left_freebuds_6_02,
+                right = R.drawable.battery_bud_right_freebuds_6_02,
+                case = R.drawable.battery_case_freebuds_6_02,
+                thumbnail = R.drawable.thumb_buds_freebuds_6_02,
+                clipLight = R.raw.popup_freebuds_6_02_light,
+                clipDark = R.raw.popup_freebuds_6_02_dark,
+            ),
+            0x07 to ColourArt(
+                left = R.drawable.battery_bud_left_freebuds_6_07,
+                right = R.drawable.battery_bud_right_freebuds_6_07,
+                case = R.drawable.battery_case_freebuds_6_07,
+                thumbnail = R.drawable.thumb_buds_freebuds_6_07,
+                clipLight = R.raw.popup_freebuds_6_07_light,
+                clipDark = R.raw.popup_freebuds_6_07_dark,
+            ),
+            0x17 to ColourArt(
+                left = R.drawable.battery_bud_left_freebuds_6_17,
+                right = R.drawable.battery_bud_right_freebuds_6_17,
+                case = R.drawable.battery_case_freebuds_6_17,
+                thumbnail = R.drawable.thumb_buds_freebuds_6_17,
+                clipLight = R.raw.popup_freebuds_6_17_light,
+                clipDark = R.raw.popup_freebuds_6_17_dark,
+            ),
+        ),
+        "freebuds-pro-3" to mapOf(
+            0x00 to ColourArt(
+                left = R.drawable.battery_bud_left_freebuds_pro_3_00,
+                right = R.drawable.battery_bud_right_freebuds_pro_3_00,
+                case = R.drawable.battery_case_freebuds_pro_3_00,
+                thumbnail = R.drawable.thumb_buds_freebuds_pro_3_00,
+                clipLight = R.raw.popup_freebuds_pro_3_00_light,
+                clipDark = R.raw.popup_freebuds_pro_3_00_dark,
+            ),
+        ),
+        "freebuds-pro-5" to mapOf(
+            0x07 to ColourArt(
+                left = R.drawable.battery_bud_left_freebuds_pro_5_07,
+                right = R.drawable.battery_bud_right_freebuds_pro_5_07,
+                case = R.drawable.battery_case_freebuds_pro_5_07,
+                thumbnail = R.drawable.thumb_buds_freebuds_pro_5_07,
+                clipLight = R.raw.popup_freebuds_pro_5_07_light,
+                clipDark = R.raw.popup_freebuds_pro_5_07_dark,
+            ),
+        ),
+    )
 
     fun find(profileId: String?, variant: Int?, table: Map<String, Map<Int, ColourArt>> = this.table): ColourArt? =
         table[profileId]?.get(variant)
