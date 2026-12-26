@@ -27,7 +27,7 @@ Battery, noise control, gestures, equalizer and a popup when you open the case. 
 <br />
 
 <p align="center">
-  <img src=".github/assets/screenshots/home-light.webp" width="200" alt="Home screen with the paired earbuds and their battery levels" />
+  <img src=".github/assets/screenshots/home-light.webp" width="200" alt="Home screen with the connected earbuds and their battery levels" />
   <img src=".github/assets/screenshots/device-light.webp" width="200" alt="Device screen with left, right and case battery and noise control" />
   <img src=".github/assets/screenshots/levels-light.webp" width="200" alt="Noise cancellation level picker" />
   <img src=".github/assets/screenshots/eq-light.webp" width="200" alt="Custom equalizer preset editor" />
@@ -48,7 +48,8 @@ Battery, noise control, gestures, equalizer and a popup when you open the case. 
 | Feature | Details |
 | --- | --- |
 | **Popup when the case opens** | A card that slides up with an animation of your model's case opening, or a compact island at the top of the screen. Shows left, right and case battery. |
-| **Battery** | Separate levels for the left earbud, right earbud and case, with charging state. Also in a persistent notification, a home screen widget and the quick settings tile. |
+| **Battery** | Separate levels for the left earbud, right earbud and case, with charging state. Also in a notification while the earbuds are connected, a home screen widget and the quick settings tile. |
+| **Out of the way** | The status bar icon and notification are there only while FreeBuds are connected. The list shows only the earbuds connected right now. |
 | **Noise control** | Off, noise cancellation and awareness, with the levels your model offers (for example Dynamic, Cozy, General, Ultra or Dual-engine). |
 | **Awareness modes** | Standard, voice mode and adaptive awareness, plus the awareness level where supported. |
 | **Gestures** | Double tap, triple tap, touch and hold, swipe and the noise control cycle, per earbud and during calls. Pinch controls on stem models. Head gestures (nod, shake) to answer or decline calls. |
@@ -129,7 +130,7 @@ the permission again.
 | Permission | Why |
 | --- | --- |
 | **Nearby devices** (Bluetooth connect and scan) | Talk to your paired earbuds, and notice when their case opens nearby for the popup. Declared as never used for location. |
-| **Notifications** | Battery status and the background connection notice. |
+| **Notifications** | Battery status while your earbuds are connected, and the case popup when it cannot be drawn over other apps. |
 | **Display over other apps** | Draw the popup card and the island over other apps. Without it, the popup shows as a notification. |
 | **Companion device** (optional) | "Reliable background start" lets Android start LibreBuds when your earbuds connect, even after the system stopped the app. Android asks you to confirm. |
 
@@ -152,7 +153,31 @@ a fork of [OpenFreebuds](https://github.com/melianmiko/OpenFreebuds).
 - Grant **Nearby devices** and **Display over other apps** (see above for the restricted setting).
 - Bluetooth must be on, and the earbuds must already be paired with the phone.
 - The popup appears once per opening. Close the case for a few seconds before trying again.
-- Use **Show test popup** in settings to check the popup itself works.
+- With the screen off, the popup can arrive with a delay.
+- After Bluetooth was turned off and on, the first case opening may not show the popup. It works
+  again once the earbuds have connected, or after turning **Popup when the case opens** off and on.
+
+</details>
+
+<details>
+<summary><b>My earbuds are not in the list</b></summary>
+
+<br />
+
+The list shows only the FreeBuds connected to this phone right now. Take them out of the case, or
+connect them in the Bluetooth settings, and they appear.
+
+</details>
+
+<details>
+<summary><b>There is no LibreBuds icon in the status bar</b></summary>
+
+<br />
+
+That is normal while no FreeBuds are connected. The case popup works without it. If the icon is
+also missing with FreeBuds connected, check that notifications are allowed for LibreBuds, including
+the **FreeBuds connected** category. An earlier version had a **Hide notification** button that
+turned this category off.
 
 </details>
 
@@ -161,8 +186,8 @@ a fork of [OpenFreebuds](https://github.com/melianmiko/OpenFreebuds).
 
 <br />
 
-LibreBuds falls back to a notification when it is not allowed to draw over other apps. Grant
-**Display over other apps** in App info.
+On the lock screen this is normal. Otherwise LibreBuds is not allowed to draw over other apps:
+grant **Display over other apps** in App info.
 
 </details>
 
