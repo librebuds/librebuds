@@ -20,6 +20,9 @@ import io.github.librebuds.protocol.util.toHex
  * do not answer find requests); [ringResult] is the result the earbuds give a ring or stop.
  * [refuse] lists command ids whose writes get the unsupported status (or, for 2B/B4, a reply carrying
  * the old state); [ignore] lists command ids whose writes are not applied (the reply still comes).
+ * [caseTone] is the case sound state (1 on, 0 off, 2 not known; null = the earbuds stay silent), answered with
+ * [caseToneSupported]; a write is taken only while [inCase] (null = the answer leaves the case fields out).
+ * [cycles] are the battery cycles of both sides (null = silent), sent with synthetic battery serials.
  * [customEqualizer] makes this fake own 2B/49 and 2B/4A, with custom preset records on TLV 8.
  */
 class FeatureEarbuds(
@@ -31,6 +34,7 @@ class FeatureEarbuds(
         0x1B to intArrayOf(0, 0, 0),
         0x0B to intArrayOf(1, 1, 2),
         0x08 to intArrayOf(1, 0, 0),
+        0x18 to intArrayOf(0, 0, 0),
     ),
     val pinch: MutableMap<PinchSlot, Pair<Int, Int>> = mutableMapOf(
         PinchSlot(0, 1) to (0 to 0), PinchSlot(1, 1) to (1 to 1), PinchSlot(0, 2) to (2 to 2),
@@ -45,6 +49,10 @@ class FeatureEarbuds(
     var awarenessSlider: Int = 5,
     val refuse: Set<String> = emptySet(),
     val ignore: Set<String> = emptySet(),
+    var caseTone: Int? = 1,
+    var caseToneSupported: Boolean = true,
+    var inCase: Boolean? = true,
+    var cycles: Pair<Int, Int>? = 300 to 5,
     var customEqualizer: Boolean = false,
     val custom: MutableList<CustomPreset> = mutableListOf(),
 ) {
@@ -68,16 +76,20 @@ class FeatureEarbuds(
         return when (id) {
             "2B/B3" -> {
                 val caps = abilities ?: return emptyList()
-                val tlvs = listOf(Tlv.of(1, if (needsReply) 1 else 0)) + caps.map { (type, value) -> Tlv.of(type, value) }
+                val tlvs = listOf(Tlv.of(1, if (needsReply) 1 else 0)) + caps.map { (type, value) ->
+                    if (type == 0x16) Tlv.of(type, value, features.getValue(0x18)[1]) else Tlv.of(type, value)
+                }
                 needsReply = false
                 listOf(Packet(request.id, tlvs))
             }
             "2B/B4" -> {
                 val key = byte(1) ?: return emptyList()
+                if (key == 0x0D) return listOfNotNull(cycles?.let { cycleReport(request, it) })
                 val state = features[key] ?: return emptyList()
                 val writes = (2..4).mapNotNull { field -> byte(field)?.let { field to it } }
                 if (applies()) writes.forEach { (field, value) -> state[field - 2] = value }
                 val tlvs = mutableListOf(Tlv.of(1, key), Tlv.of(2, state[0]))
+                if (key == 0x18) tlvs += Tlv.of(3, state[1])
                 if (key == 0x0B) tlvs += listOf(Tlv.of(3, state[1]), Tlv.of(4, state[2]))
                 listOf(Packet(request.id, tlvs))
             }
@@ -101,6 +113,13 @@ class FeatureEarbuds(
             "2B/45" -> write(request, id) { hdCall = it }
             "2B/42" -> pickupMode?.let { listOf(Packet(request.id, listOf(Tlv.of(1, it)))) } ?: emptyList()
             "2B/41" -> write(request, id) { pickupMode = it }
+            "2B/B1" -> {
+                val old = caseTone ?: return emptyList()
+                val value = byte(1) ?: return listOf(Packet(request.id, listOf(Tlv.of(2, old), Tlv.of(3, if (caseToneSupported) 1 else 0))))
+                if (inCase == false) return listOf(status(request, Status.SUCCESS))
+                write(request, id) { caseTone = value }
+            }
+            "2B/25" -> listOf(Packet(request.id, inCase?.let { listOf(Tlv.of(3, if (it) 1 else 0), Tlv.of(4, if (it) 1 else 0)) } ?: listOf(Tlv.of(1, 0), Tlv.of(2, 0))))
             "2B/5E" -> {
                 val side = byte(1)?.let(Side::of) ?: return emptyList()
                 val on = ringing[side] ?: return emptyList()
@@ -133,6 +152,14 @@ class FeatureEarbuds(
         if (id in refuse) return listOf(status(request, Status.UNSUPPORTED))
         if (id !in ignore) request.find(1)?.takeIf { it.size == 1 }?.let { apply(it[0].toInt().and(0xFF)) }
         return listOf(status(request, Status.SUCCESS))
+    }
+
+    private fun cycleReport(request: Packet, counts: Pair<Int, Int>): Packet {
+        fun count(type: Int, value: Int) = Tlv.of(type, value and 0xFF, value shr 8)
+        return Packet(
+            request.id,
+            listOf(Tlv.of(1, 0x0D), count(2, counts.first), count(3, counts.second), Tlv(4, "TESTBATTERYLEFT1".toByteArray()), Tlv(5, "TESTBATTERYRIGHT".toByteArray())),
+        )
     }
 
     private fun customWrite(request: Packet): List<Packet> {

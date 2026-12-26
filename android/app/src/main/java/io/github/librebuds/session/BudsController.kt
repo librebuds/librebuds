@@ -10,6 +10,8 @@ import io.github.librebuds.protocol.command.Anc
 import io.github.librebuds.protocol.command.AncMode
 import io.github.librebuds.protocol.command.AncState
 import io.github.librebuds.protocol.command.Battery
+import io.github.librebuds.protocol.command.BatteryCycles
+import io.github.librebuds.protocol.command.CaseTone
 import io.github.librebuds.protocol.command.DeviceInfoCommand
 import io.github.librebuds.protocol.command.EqOperation
 import io.github.librebuds.protocol.command.Equalizer
@@ -46,6 +48,8 @@ import io.github.librebuds.protocol.profile.extendedPresets
 import io.github.librebuds.protocol.profile.features
 import io.github.librebuds.protocol.profile.hasAwarenessLevel
 import io.github.librebuds.protocol.profile.pinchSlots
+import io.github.librebuds.protocol.profile.spatialModes
+import io.github.librebuds.protocol.profile.spatialNeedsStableConnection
 import io.github.librebuds.state.BudsRepository
 import io.github.librebuds.state.BudsState
 import io.github.librebuds.state.DeviceSettings
@@ -77,6 +81,9 @@ class AncRejectedException : IllegalStateException("The earbuds did not apply th
 
 /** The setting did not answer its read when this session connected, so it is not offered for changes. */
 class SettingUnavailableException : IllegalStateException("The earbuds did not answer this setting")
+
+/** The charging case takes a change only while both earbuds are in it with the lid open. */
+class EarbudsNotInCaseException : IllegalStateException("Both earbuds must be in the open case")
 
 class NotConnectedException : IllegalStateException("Earbuds not connected")
 
@@ -276,7 +283,8 @@ class BudsController(
      * as the vendor app sends it on connect), then, each only when the profile lists the feature, the
      * state of every feature switch the answer offers (and the ear tip type, which has no ability
      * entry); every pinch slot; the extended equalizer presets;
-     * rest reminder, HD calls and pickup mode; each side's find-earbuds sound state. [request]
+     * rest reminder, HD calls and pickup mode; each side's find-earbuds sound state; the case sounds
+     * and the battery charge cycles, last because nothing else waits for them. [request]
      * returns null once [current] went stale.
      */
     private suspend fun readFeatures(
@@ -310,6 +318,13 @@ class BudsController(
                 request("findEarbuds", FindEarbuds.query(side)) { FindEarbuds.parseState(it)?.first == side } ?: return
             }
         }
+        if (profile.supports("caseTone")) {
+            val reply = request("caseTone", CaseTone.read()) { true } ?: return
+            if (reply.isSuccess && reply.getOrNull()?.let(CaseTone::parse)?.supported != true) {
+                updateSettings { it.copy(unsupported = it.unsupported + "caseTone") }
+            }
+        }
+        if (profile.supports("batteryCycles")) request("batteryCycles", BatteryCycles.read(), BatteryCycles::answers) ?: return
     }
 
     private class ProfileGesture(val key: String, val gesture: Gesture, val inCall: Boolean, val bothSides: Boolean)
@@ -422,15 +437,19 @@ class BudsController(
                     ack = { reply -> Status.of(reply)?.let { it == Status.SUCCESS } },
                     onAccepted = { updateSettings("lowLatency") { it.copy(lowLatency = change.enabled) } },
                 ) { LowLatency.parse(it) == change.enabled }
-            is SettingChange.SoundQualityChange ->
+            is SettingChange.SoundQualityChange -> {
+                // The vendor app refuses this too: spatial audio holds the priority on a stable connection.
+                if (change.value != STABLE_CONNECTION && spatialHoldsPriority()) return Result.failure(UnsupportedOperationException())
                 writeAndConfirm(current, SoundQuality.write(change.value), SoundQuality.read()) { SoundQuality.parse(it) == change.value }
+            }
             is SettingChange.MultipointEnabled ->
                 writeAndConfirm(current, Multipoint.writeToggle(change.enabled), Multipoint.readToggle()) { Multipoint.parseToggle(it) == change.enabled }
             is SettingChange.PreferredHost ->
                 writeAndCheckHosts(current, hostPacket { Multipoint.setPreferred(change.mac) } ?: return malformedMac(), attempts = 1) { hosts ->
                     hosts.any { it.mac.equals(change.mac, ignoreCase = true) && it.preferred }
                 }
-            is SettingChange.FeatureValue -> writeFeature(current, change)
+            is SettingChange.FeatureValue ->
+                if (change.feature == Feature.SPATIAL_AUDIO) writeSpatialAudio(current, change) else writeFeature(current, change)
             is SettingChange.PinchChange -> writePinch(current, change)
             is SettingChange.AwarenessMode -> {
                 if (change.subMode !in profile.awarenessModes()) return Result.failure(UnsupportedOperationException())
@@ -447,6 +466,8 @@ class BudsController(
             is SettingChange.PickupModeChange ->
                 writeAndConfirm(current, PickupMode.write(change.mode), PickupMode.read(), ack = PickupMode::parseAck,
                     onAccepted = { updateSettings("pickupMode") { it.copy(pickupMode = change.mode) } }) { PickupMode.parse(it) == change.mode }
+            is SettingChange.LanguageChange -> writeLanguage(current, change.tag)
+            is SettingChange.CaseToneChange -> writeCaseTone(current, change.enabled)
             is SettingChange.HostCommand -> {
                 // A (dis)connection can take a few seconds on the device, so poll it; flags apply at once.
                 val attempts = when (change.action) {
@@ -513,6 +534,8 @@ class BudsController(
             is SettingChange.RestReminderChange -> "restReminder"
             is SettingChange.HdCallChange -> "hdCall"
             is SettingChange.PickupModeChange -> "pickupMode"
+            is SettingChange.LanguageChange -> return "language".takeIf { profile.supports(it) && profile.supports("languageWrite") }
+            is SettingChange.CaseToneChange -> "caseTone"
         }
         return key.takeIf { profile.supports(it) }
     }
@@ -645,6 +668,86 @@ class BudsController(
         val ok = applied(FeatureSwitch.parseState(read)) == true
         event("feature ${feature.name} read-back ${if (ok) "confirms" else "differs"}")
         return if (ok) Result.success(Unit) else Result.failure(AncRejectedException())
+    }
+
+    /**
+     * The spatial audio mode or room. On models that need it, going from off to on also moves the
+     * audio priority to a stable connection, as the vendor app does; it stays there afterwards.
+     */
+    private suspend fun writeSpatialAudio(current: DeviceSession, change: SettingChange.FeatureValue): Result<Unit> {
+        val offered = if (change.field == FeatureSwitch.SPATIAL_ROOM) FeatureSwitch.SPATIAL_ROOMS.toList() else profile.spatialModes()
+        if (change.value !in offered) return Result.failure(UnsupportedOperationException())
+        val wasOn = spatialHoldsPriority()
+        val result = writeFeature(current, change)
+        val settings = mutableSettingsValue()
+        val priorityShown = "soundQuality" !in settings.unsupported && "soundQuality" !in settings.unanswered
+        if (result.isSuccess && !wasOn && spatialHoldsPriority() && priorityShown && (settings.soundQuality ?: STABLE_CONNECTION) != STABLE_CONNECTION) {
+            val moved = writeAndConfirm(current, SoundQuality.write(STABLE_CONNECTION), SoundQuality.read()) { SoundQuality.parse(it) == STABLE_CONNECTION }
+            event("spatial audio on: audio priority to stable connection ${if (moved.isSuccess) "ok" else "failed: ${moved.exceptionOrNull()?.javaClass?.simpleName}"}")
+        }
+        return result
+    }
+
+    /** Whether spatial audio is on and this model keeps the audio priority on a stable connection meanwhile. */
+    private fun spatialHoldsPriority(): Boolean {
+        val settings = mutableSettingsValue()
+        // Until the mode was read, the ability answer's first byte is the mode, as on the settings screen.
+        val mode = settings.features[Feature.SPATIAL_AUDIO]?.state ?: settings.abilities?.capabilities?.get(Feature.SPATIAL_AUDIO.capability)
+        return profile.spatialNeedsStableConnection() && (mode ?: FeatureSwitch.SPATIAL_OFF) != FeatureSwitch.SPATIAL_OFF
+    }
+
+    /**
+     * Voice prompt language, only to a tag the earbuds listed. A refusal fails the change; otherwise
+     * the read-back decides when it names the current language. Many earbuds leave that out, and then
+     * the write's success status is the only confirmation there is.
+     */
+    private suspend fun writeLanguage(current: DeviceSession, tag: String): Result<Unit> {
+        if (mutableSettingsValue().language?.supported?.contains(tag) != true) return Result.failure(UnsupportedOperationException())
+        val reply = current.request(VoiceLanguage.write(tag), timeoutMillis = LANGUAGE_ACK_MILLIS, retries = 0, countsTowardGiveUp = false)
+        reply.exceptionOrNull()?.let { if (it !is RequestTimeoutException) return Result.failure(it) }
+        val ack = reply.getOrNull()?.let(VoiceLanguage::parseAck)
+        if (ack == false) {
+            event("language write refused (status ${reply.getOrNull()?.let(Status::of)})")
+            return Result.failure(AncRejectedException())
+        }
+        delay(settleMillis)
+        val read = current.request(VoiceLanguage.read(), timeoutMillis = OPTIONAL_READ_MILLIS, retries = 0, countsTowardGiveUp = false)
+        val reported = read.getOrNull()?.let(VoiceLanguage::parse)?.current
+        event("language write status ${if (ack == true) "ok" else "missing"}, read-back ${reported ?: "names no language"}")
+        if (reported != null) return if (reported.equals(tag, ignoreCase = true)) Result.success(Unit) else Result.failure(AncRejectedException())
+        if (ack != true) return Result.failure(reply.exceptionOrNull() ?: read.exceptionOrNull() ?: AncRejectedException())
+        updateSettings("language") { it.copy(language = it.language?.copy(current = tag)) }
+        return Result.success(Unit)
+    }
+
+    /**
+     * Charging case sounds. Asks first where the earbuds are: outside the case the change could not
+     * reach it. The read-back decides; when it does not know the state, the write's success status does.
+     */
+    private suspend fun writeCaseTone(current: DeviceSession, enabled: Boolean): Result<Unit> {
+        suspend fun ask(packet: Packet, accept: (Packet) -> Boolean = { true }) =
+            current.request(packet, timeoutMillis = OPTIONAL_READ_MILLIS, retries = 0, countsTowardGiveUp = false, accept = accept)
+        // The same id also carries worn-state reports without the case fields.
+        val placement = ask(CaseTone.inCaseQuery()) { CaseTone.parseInCase(it) != null }
+        val inCase = placement.getOrNull()?.let(CaseTone::parseInCase)
+        event("case sounds write $enabled, both earbuds in the case: ${inCase ?: "not reported"}")
+        if (inCase == false) return Result.failure(EarbudsNotInCaseException())
+        val reply = ask(CaseTone.write(enabled))
+        reply.exceptionOrNull()?.let { if (it !is RequestTimeoutException) return Result.failure(it) }
+        val status = reply.getOrNull()?.let(Status::of)
+        if (status != null && status != Status.SUCCESS) {
+            event("case sounds write refused (status $status)")
+            return Result.failure(AncRejectedException())
+        }
+        delay(settleMillis)
+        val read = ask(CaseTone.read()).getOrElse { return Result.failure(it) }
+        val applied = CaseTone.parse(read)?.enabled
+        event("case sounds read-back ${applied ?: "not known"}")
+        if (applied == null && status == Status.SUCCESS) {
+            updateSettings("caseTone") { it.copy(caseTone = it.caseTone?.copy(enabled = enabled)) }
+            return Result.success(Unit)
+        }
+        return if (applied == enabled) Result.success(Unit) else Result.failure(AncRejectedException())
     }
 
     /**
@@ -859,7 +962,10 @@ class BudsController(
         Equalizer.parse(packet)?.let { eq -> updateSettings("equalizer") { it.copy(equalizer = eq) } }
         LowLatency.parse(packet)?.let { on -> updateSettings("lowLatency") { it.copy(lowLatency = on) } }
         SoundQuality.parse(packet)?.let { value -> updateSettings("soundQuality") { it.copy(soundQuality = value) } }
-        VoiceLanguage.parse(packet)?.let { language -> updateSettings("language") { it.copy(language = language) } }
+        // Replies that leave a value out keep the one known from earlier in this session.
+        VoiceLanguage.parse(packet)?.let { new -> updateSettings("language") { it.copy(language = new.copy(current = new.current ?: it.language?.current)) } }
+        CaseTone.parse(packet)?.let { new -> updateSettings("caseTone") { it.copy(caseTone = new.copy(enabled = new.enabled ?: it.caseTone?.enabled)) } }
+        BatteryCycles.parse(packet)?.let { cycles -> updateSettings("batteryCycles") { it.copy(batteryCycles = cycles) } }
         FeatureSwitch.parseAbilities(packet)?.let { abilities -> updateSettings("abilities") { it.copy(abilities = abilities) } }
         FeatureSwitch.parseState(packet)?.let { state ->
             Feature.ofKey(state.key)?.let { feature ->
@@ -959,6 +1065,12 @@ class BudsController(
 
         /** The equalizer's select reply comes asynchronously, so it gets a longer wait. */
         const val EQUALIZER_ACK_MILLIS = 3000L
+
+        /** The vendor app waits this long for a language write's status. */
+        const val LANGUAGE_ACK_MILLIS = 5000L
+
+        /** Audio priority value for a stable connection. */
+        const val STABLE_CONNECTION = 0
         const val HOST_POLL_ATTEMPTS = 3
         const val HOST_POLL_MILLIS = 2000L
 

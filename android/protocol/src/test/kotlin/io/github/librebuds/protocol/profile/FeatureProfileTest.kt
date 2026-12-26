@@ -37,7 +37,7 @@ class FeatureProfileTest {
         assertEquals(tapSlots + PinchSlot(3, 0), p.pinchSlots().map { it.slot })
         assertEquals(listOf(6, 5, 0xFF), p.pinchSlots().last().options.map { it.code })
         assertEquals(
-            setOf(Feature.SINGLE_BUD_ANC, Feature.ADAPTIVE_VOLUME, Feature.AI_CONVERSATION, Feature.HEAD_CONTROL, Feature.EAR_TIP),
+            setOf(Feature.SINGLE_BUD_ANC, Feature.ADAPTIVE_VOLUME, Feature.AI_CONVERSATION, Feature.HEAD_CONTROL, Feature.EAR_TIP, Feature.SPATIAL_AUDIO),
             p.features().toSet(),
         )
         assertEquals(mapOf(201 to hifiLive), p.extendedPresets())
@@ -53,7 +53,7 @@ class FeatureProfileTest {
         assertEquals(listOf(2, 1), p.awarenessModes())
         assertFalse(p.hasAwarenessLevel())
         assertEquals(tapSlots, p.pinchSlots().map { it.slot })
-        assertEquals(setOf(Feature.HEAD_CONTROL, Feature.EAR_TIP), p.features().toSet())
+        assertEquals(setOf(Feature.HEAD_CONTROL, Feature.EAR_TIP, Feature.SPATIAL_AUDIO), p.features().toSet())
         assertEquals(mapOf(200 to symphony, 201 to hifiLive), p.extendedPresets())
         assertTrue(p.supports("pickupMode"))
         assertFalse(p.supports("hdCall"))
@@ -65,7 +65,7 @@ class FeatureProfileTest {
             val p = profile(id)
             assertEquals(listOf(2, 1), p.awarenessModes(), id)
             assertEquals(tapSlots, p.pinchSlots().map { it.slot }, id)
-            assertEquals(emptyList<Feature>(), p.features(), id)
+            assertEquals(listOf(Feature.SPATIAL_AUDIO), p.features(), id)
             assertEquals(setOf(200, 201), p.extendedPresets().keys, id)
         }
         assertTrue(profile("freebuds-pro-2").supports("hdCall"))
@@ -78,7 +78,7 @@ class FeatureProfileTest {
     fun freebuds6() {
         val p = profile("freebuds-6")
         assertEquals(emptyList<Int>(), p.awarenessModes(), "no awareness on FreeBuds 6")
-        assertEquals(setOf(Feature.SINGLE_BUD_ANC, Feature.DROP_DETECTION, Feature.ADAPTIVE_VOLUME, Feature.HEAD_CONTROL), p.features().toSet())
+        assertEquals(setOf(Feature.SINGLE_BUD_ANC, Feature.DROP_DETECTION, Feature.ADAPTIVE_VOLUME, Feature.HEAD_CONTROL, Feature.SPATIAL_AUDIO), p.features().toSet())
         assertEquals(emptyList<PinchSlotSpec>(), p.pinchSlots())
         assertEquals(setOf(200, 201), p.extendedPresets().keys)
         assertTrue(p.supports("pickupMode"))
@@ -97,7 +97,27 @@ class FeatureProfileTest {
         for (p in listOf(fb5, fb4)) {
             assertTrue(p.supports("findEarbuds"))
             assertTrue(p.supports("restReminder"))
-            assertEquals(emptyList<Feature>(), p.features())
         }
+        assertEquals(listOf(Feature.SPATIAL_AUDIO), fb5.features())
+        assertEquals(emptyList<Feature>(), fb4.features())
+    }
+
+    @Test
+    fun spatialAudioModesPerModel() {
+        assertEquals(listOf(0, 2), profile("freebuds-5").spatialModes(), "no head tracking on FreeBuds 5")
+        for (id in listOf("freebuds-6", "freebuds-pro-2", "freebuds-pro-3", "freebuds-pro-4", "freebuds-pro-5")) {
+            assertEquals(listOf(0, 2, 1), profile(id).spatialModes(), id)
+        }
+        for (id in listOf("freebuds-3", "freebuds-4")) assertEquals(emptyList<Int>(), profile(id).spatialModes(), id)
+        // Only the Pro 5 configuration ties spatial audio to a stable connection.
+        assertEquals(listOf("freebuds-pro-5"), registry.profiles.filter { it.spatialNeedsStableConnection() }.map { it.id })
+    }
+
+    @Test
+    fun caseToneBatteryCyclesAndLanguageWritesPerModel() {
+        fun listing(capability: String) = registry.profiles.filter { it.supports(capability) }.map { it.id }.toSet()
+        assertEquals(setOf("freebuds-6", "freebuds-pro-3", "freebuds-pro-4", "freebuds-pro-5"), listing("caseTone"))
+        assertEquals(setOf("freebuds-6", "freebuds-pro-4", "freebuds-pro-5"), listing("batteryCycles"))
+        assertEquals(listing("language"), listing("languageWrite"))
     }
 }

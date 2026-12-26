@@ -3,6 +3,7 @@ package io.github.librebuds.session
 
 import io.github.librebuds.bt.LinkFactory
 import io.github.librebuds.protocol.command.CustomPreset
+import io.github.librebuds.protocol.command.CycleCounts
 import io.github.librebuds.protocol.command.EqOperation
 import io.github.librebuds.protocol.command.Feature
 import io.github.librebuds.protocol.command.FeatureSwitch
@@ -64,7 +65,7 @@ class BudsControllerFeaturesTest {
         // Ability answer offered single-bud ANC (07), adaptive volume (03), conversation (19) and head control (0B).
         val featureReads = sent.filter { it.startsWith("2B B4") }
         assertEquals(
-            listOf("2B B4 01 01 05 02 00", "2B B4 01 01 02 02 00", "2B B4 01 01 1B 02 00", "2B B4 01 01 0B", "2B B4 01 01 08 02 00"),
+            listOf("2B B4 01 01 05 02 00", "2B B4 01 01 02 02 00", "2B B4 01 01 1B 02 00", "2B B4 01 01 0B", "2B B4 01 01 08 02 00", "2B B4 01 01 0D 02 00"),
             featureReads,
         )
         assertEquals(6, sent.count { it.startsWith("2B 93") })
@@ -97,7 +98,8 @@ class BudsControllerFeaturesTest {
     fun silentAbilityQueryHidesTheSwitchesButNotTheEarTip() = runTest {
         val r = connected(rig(FeatureEarbuds(abilities = null)))
         val reads = r.features.requests.filter { it.startsWith("2B B4") }
-        assertEquals(listOf("2B B4 01 01 08 02 00"), reads)
+        assertEquals(listOf("2B B4 01 01 08 02 00", "2B B4 01 01 0D 02 00"), reads)
+        assertNull("spatial audio needs the ability answer", r.model().spatialAudio)
         val m = r.model()
         assertEquals(emptyMap<Feature, Boolean>(), m.switches)
         assertNull(m.headControl)
@@ -204,6 +206,196 @@ class BudsControllerFeaturesTest {
 
         val refused = connected(rig(FeatureEarbuds(refuse = setOf("2B/60"))))
         assertTrue(refused.controller.apply(SettingChange.RestReminderChange(false)).exceptionOrNull() is AncRejectedException)
+    }
+
+    private val withSpatial = mapOf(0x07 to 1, 0x16 to 0)
+
+    private fun sent(r: Rig, prefix: String) = r.features.requests.filter { it.startsWith(prefix) }
+
+    @Test
+    fun spatialAudioIsReadAndOfferedOnlyWhenTheEarbudsListIt() = runTest {
+        val r = connected(rig(FeatureEarbuds(abilities = withSpatial)))
+        assertEquals(listOf("2B B4 01 01 18 02 00 03 00"), sent(r, "2B B4 01 01 18"))
+        assertEquals(listOf(0, 2, 1), r.model().spatialAudio!!.mode.options.map { it.code })
+        assertNull("no room while off", r.model().spatialAudio!!.room)
+
+        val without = connected(rig())
+        assertEquals(emptyList<String>(), sent(without, "2B B4 01 01 18"))
+        assertNull(without.model().spatialAudio)
+        assertTrue(without.controller.apply(SettingChange.FeatureValue(Feature.SPATIAL_AUDIO, 2)).exceptionOrNull() is SettingUnavailableException)
+        assertEquals(emptyList<String>(), sent(without, "2B B4 01 01 18"))
+    }
+
+    @Test
+    fun spatialAudioModeAndRoomWrites() = runTest {
+        val r = connected(rig(FeatureEarbuds(abilities = withSpatial)))
+        assertTrue(r.controller.apply(SettingChange.FeatureValue(Feature.SPATIAL_AUDIO, 1)).isSuccess)
+        assertTrue(r.controller.apply(SettingChange.FeatureValue(Feature.SPATIAL_AUDIO, 3, FeatureSwitch.SPATIAL_ROOM)).isSuccess)
+        assertEquals(listOf("2B B4 01 01 18 02 01 01", "2B B4 01 01 18 03 01 03"), sent(r, "2B B4 01 01 18").drop(1))
+        assertEquals(1, r.model().spatialAudio!!.mode.current)
+        assertEquals(3, r.model().spatialAudio!!.room!!.current)
+        assertTrue(r.controller.apply(SettingChange.FeatureValue(Feature.SPATIAL_AUDIO, 4, FeatureSwitch.SPATIAL_ROOM)).exceptionOrNull() is UnsupportedOperationException)
+    }
+
+    @Test
+    fun refusedSpatialAudioLeavesTheAudioPriorityAlone() = runTest {
+        val r = rig(FeatureEarbuds(abilities = withSpatial, refuse = setOf("2B/B4")))
+        r.earbuds.soundQuality = 1
+        connected(r)
+        assertTrue(r.controller.apply(SettingChange.FeatureValue(Feature.SPATIAL_AUDIO, 2)).exceptionOrNull() is AncRejectedException)
+        assertEquals(1, r.earbuds.soundQuality)
+        assertEquals(0, r.model().spatialAudio!!.mode.current)
+    }
+
+    @Test
+    fun spatialAudioOnPro5MovesTheAudioPriorityAndHoldsIt() = runTest {
+        val r = rig(FeatureEarbuds(abilities = withSpatial))
+        r.earbuds.soundQuality = 1
+        connected(r)
+        assertTrue(r.model().spatialAudio!!.movesPriority)
+        assertTrue(r.controller.apply(SettingChange.FeatureValue(Feature.SPATIAL_AUDIO, 2)).isSuccess)
+        assertEquals(0, r.earbuds.soundQuality)
+        assertEquals(0, r.model().soundQuality!!.current)
+        assertTrue(r.controller.apply(SettingChange.SoundQualityChange(1)).exceptionOrNull() is UnsupportedOperationException)
+        assertEquals(0, r.earbuds.soundQuality)
+        // Off again: the priority stays where it is and can be chosen freely.
+        assertTrue(r.controller.apply(SettingChange.FeatureValue(Feature.SPATIAL_AUDIO, 0)).isSuccess)
+        assertEquals(0, r.earbuds.soundQuality)
+        assertTrue(r.controller.apply(SettingChange.SoundQualityChange(1)).isSuccess)
+    }
+
+    @Test
+    fun onlyTurningSpatialAudioOnMovesTheAudioPriority() = runTest {
+        // Already on with sound quality chosen elsewhere: a room or mode change must not switch it unasked.
+        val features = FeatureEarbuds(abilities = withSpatial)
+        features.features[0x18] = intArrayOf(2, 0, 0)
+        val r = rig(features)
+        r.earbuds.soundQuality = 1
+        connected(r)
+        assertFalse(r.model().spatialAudio!!.movesPriority)
+        assertTrue(r.controller.apply(SettingChange.FeatureValue(Feature.SPATIAL_AUDIO, 2, FeatureSwitch.SPATIAL_ROOM)).isSuccess)
+        assertTrue(r.controller.apply(SettingChange.FeatureValue(Feature.SPATIAL_AUDIO, 1)).isSuccess)
+        assertEquals(1, r.earbuds.soundQuality)
+        assertTrue(r.controller.apply(SettingChange.SoundQualityChange(0)).isSuccess)
+    }
+
+    @Test
+    fun spatialAudioOnFreebuds5HasNoHeadTrackingAndKeepsThePriority() = runTest {
+        val r = rig(FeatureEarbuds(abilities = withSpatial), sku = "BTFT0013")
+        r.earbuds.soundQuality = 1
+        connected(r, name = "HUAWEI FreeBuds 5")
+        assertTrue(r.controller.apply(SettingChange.FeatureValue(Feature.SPATIAL_AUDIO, 1)).exceptionOrNull() is UnsupportedOperationException)
+        assertTrue(r.controller.apply(SettingChange.FeatureValue(Feature.SPATIAL_AUDIO, 2)).isSuccess)
+        assertEquals(1, r.earbuds.soundQuality)
+        assertFalse(r.model().spatialAudio!!.holdsPriority)
+    }
+
+    @Test
+    fun caseSoundsAreWrittenOnlyWithBothEarbudsInTheCase() = runTest {
+        val r = connected(rig())
+        assertEquals(true, r.model().caseTone?.enabled)
+        assertTrue(r.controller.apply(SettingChange.CaseToneChange(false)).isSuccess)
+        assertTrue(r.features.requests.contains("2B B1 01 01 00"))
+        assertEquals(false, r.model().caseTone?.enabled)
+
+        r.features.inCase = false
+        assertTrue(r.controller.apply(SettingChange.CaseToneChange(true)).exceptionOrNull() is EarbudsNotInCaseException)
+        assertFalse("nothing sent outside the case", r.features.requests.contains("2B B1 01 01 01"))
+        assertEquals(false, r.model().caseTone?.enabled)
+    }
+
+    @Test
+    fun caseSoundsRefusedOrIgnoredFail() = runTest {
+        for (features in listOf(FeatureEarbuds(refuse = setOf("2B/B1")), FeatureEarbuds(ignore = setOf("2B/B1")))) {
+            val r = connected(rig(features))
+            assertTrue(r.controller.apply(SettingChange.CaseToneChange(false)).exceptionOrNull() is AncRejectedException)
+            assertEquals(true, r.model().caseTone?.enabled)
+        }
+    }
+
+    @Test
+    fun caseSoundsOfUnknownStateGoByTheStatus() = runTest {
+        val r = connected(rig(FeatureEarbuds(caseTone = 2, ignore = setOf("2B/B1"), inCase = null)))
+        assertNotNull(r.model().caseTone)
+        assertNull(r.model().caseTone?.enabled)
+        assertTrue(r.controller.apply(SettingChange.CaseToneChange(false)).isSuccess)
+        assertEquals(false, r.model().caseTone?.enabled)
+    }
+
+    @Test
+    fun caseSoundsAndCyclesStayHiddenWithoutSupportOrAnswer() = runTest {
+        val unsupported = connected(rig(FeatureEarbuds(caseToneSupported = false)))
+        assertNull(unsupported.model().caseTone)
+        assertTrue(unsupported.controller.apply(SettingChange.CaseToneChange(false)).exceptionOrNull() is SettingUnavailableException)
+
+        val silent = connected(rig(FeatureEarbuds(caseTone = null, cycles = null)))
+        assertTrue(silent.controller.state.value.isConnected)
+        assertNull(silent.model().caseTone)
+        assertNull(silent.model().batteryCycles)
+        assertTrue(silent.controller.state.value.settings.unanswered.containsAll(setOf("caseTone", "batteryCycles")))
+        assertTrue(silent.controller.apply(SettingChange.CaseToneChange(false)).exceptionOrNull() is SettingUnavailableException)
+    }
+
+    @Test
+    fun twoSilentNewReadsCostTwoShortTimeouts() = runTest {
+        suspend fun connectTime(features: FeatureEarbuds): Long {
+            val start = testScheduler.currentTime
+            connected(rig(features))
+            return testScheduler.currentTime - start
+        }
+        val answered = connectTime(FeatureEarbuds())
+        assertEquals(2400L, connectTime(FeatureEarbuds(caseTone = null, cycles = null)) - answered)
+    }
+
+    @Test
+    fun batteryCyclesAreReadOnModelsThatListThem() = runTest {
+        val r = connected(rig())
+        assertEquals(CycleCounts(300, 5), r.model().batteryCycles)
+        val pro3 = connected(rig(sku = "BTFT0018"), name = "HUAWEI FreeBuds Pro 3")
+        assertEquals(emptyList<String>(), sent(pro3, "2B B4 01 01 0D"))
+        assertTrue("Pro 3 has case sounds", sent(pro3, "2B B1").isNotEmpty())
+    }
+
+    @Test
+    fun languageWriteIsConfirmedByTheReadBack() = runTest {
+        val r = connected(rig())
+        assertTrue(r.controller.apply(SettingChange.LanguageChange("de-DE")).isSuccess)
+        assertTrue(r.features.requests.contains("0C 01 01 05 64 65 2D 44 45"))
+        assertEquals("de-DE", r.model().language?.current)
+        assertTrue("not in the earbuds' list", r.controller.apply(SettingChange.LanguageChange("pl-PL")).exceptionOrNull() is UnsupportedOperationException)
+        assertEquals(1, sent(r, "0C 01").size)
+    }
+
+    private fun TestScope.languageRig(earbuds: FakeEarbuds): BudsController {
+        FeatureEarbuds().into(earbuds)
+        return BudsController(linkFactory = LinkFactory { earbuds.link() }, registry = registry, scope = backgroundScope, clock = { testScheduler.currentTime })
+    }
+
+    @Test
+    fun languageWriteWithoutAReportedLanguageGoesByTheStatus() = runTest {
+        val c = languageRig(FakeEarbuds(sku = "", reportLanguage = false))
+        c.connect("AA:BB:CC:DD:EE:FF", PRO5)
+        assertNull(c.state.value.settings.language?.current)
+        assertTrue(c.apply(SettingChange.LanguageChange("de-DE")).isSuccess)
+        assertEquals("de-DE", c.state.value.settings.language?.current)
+    }
+
+    @Test
+    fun languageWriteRefusedIgnoredOrSilentFails() = runTest {
+        val refused = languageRig(FakeEarbuds(sku = "", rejectWrites = setOf("0C/01")))
+        refused.connect("AA:BB:CC:DD:EE:FF", PRO5)
+        assertTrue(refused.apply(SettingChange.LanguageChange("de-DE")).exceptionOrNull() is AncRejectedException)
+        assertEquals("en-GB", refused.state.value.settings.language?.current)
+
+        val ignored = languageRig(FakeEarbuds(sku = "", ignoreWrites = setOf("0C/01")))
+        ignored.connect("AA:BB:CC:DD:EE:FF", PRO5)
+        assertTrue(ignored.apply(SettingChange.LanguageChange("de-DE")).exceptionOrNull() is AncRejectedException)
+
+        val silent = languageRig(FakeEarbuds(sku = "", ignoreReads = setOf("0C/01"), reportLanguage = false))
+        silent.connect("AA:BB:CC:DD:EE:FF", PRO5)
+        assertTrue(silent.apply(SettingChange.LanguageChange("de-DE")).exceptionOrNull() is RequestTimeoutException)
+        assertNull(silent.state.value.settings.language?.current)
+        assertTrue("one silent write does not end the session", silent.state.value.isConnected)
     }
 
     @Test

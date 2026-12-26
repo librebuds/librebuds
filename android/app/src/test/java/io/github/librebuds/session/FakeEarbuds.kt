@@ -27,6 +27,7 @@ data class FakeHost(val mac: String, val name: String, var state: Int, var prefe
  * (1 left, 3 right, TLV 6 = 1 in-call), other writes answer with the unsupported status.
  * [hosts] are answered one `2B/31` row per host, last index first so the controller has to sort;
  * [hostRowLimit] caps how many of those rows are sent; [reportAutoConnect] = false leaves TLV 8 out of them.
+ * [reportLanguage] = false leaves the current language out of the 0C/02 reply, as FreeBuds 5, 6 and Pro 3 do.
  * [ignoreReads] lists command ids the device never answers (the request is still recorded).
  * [lowLatencyAckLive] picks the low-latency write ack: null (default) a status record as the real
  * earbuds send, true the live value on TLV 2, false a TLV 2 = 0 (both without a status record).
@@ -52,6 +53,7 @@ class FakeEarbuds(
     var lowLatency: Boolean = false,
     var soundQuality: Int = 0,
     var language: String = "en-GB",
+    var reportLanguage: Boolean = true,
     val languages: List<String> = listOf("en-GB", "de-DE"),
     var multipoint: Boolean = true,
     val hosts: MutableList<FakeHost> = mutableListOf(),
@@ -167,7 +169,11 @@ class FakeEarbuds(
                 if (apply) request.byte(1)?.let { soundQuality = it }
                 listOf(ack(request))
             }
-            "0C/02" -> listOf(Packet(request.id, listOf(Tlv(1, language.toByteArray()), Tlv(3, languages.joinToString(",").toByteArray()))))
+            "0C/02" -> listOf(Packet(request.id, listOfNotNull(Tlv(1, language.toByteArray()).takeIf { reportLanguage }, Tlv(3, languages.joinToString(",").toByteArray()))))
+            "0C/01" -> {
+                if (apply) request.find(1)?.let { language = it.toString(Charsets.US_ASCII) }
+                listOf(if (id in ignoreWrites) ack(request) else status(request, if (id in rejectWrites) Status.UNSUPPORTED else Status.SUCCESS))
+            }
             "2B/2F" -> listOf(Packet(request.id, listOf(Tlv.of(1, if (multipoint) 1 else 0))))
             "2B/2E" -> {
                 if (apply) request.byte(1)?.let { multipoint = it != 0 }

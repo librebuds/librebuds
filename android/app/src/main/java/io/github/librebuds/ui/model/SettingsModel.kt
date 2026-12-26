@@ -5,7 +5,9 @@ import androidx.annotation.StringRes
 import io.github.librebuds.R
 import io.github.librebuds.protocol.command.Anc
 import io.github.librebuds.protocol.command.AncMode
+import io.github.librebuds.protocol.command.CaseToneState
 import io.github.librebuds.protocol.command.CustomPreset
+import io.github.librebuds.protocol.command.CycleCounts
 import io.github.librebuds.protocol.command.EqOperation
 import io.github.librebuds.protocol.command.Equalizer
 import io.github.librebuds.protocol.command.Feature
@@ -26,6 +28,8 @@ import io.github.librebuds.protocol.profile.features
 import io.github.librebuds.protocol.profile.hasAwarenessLevel
 import io.github.librebuds.protocol.profile.headActions
 import io.github.librebuds.protocol.profile.pinchSlots
+import io.github.librebuds.protocol.profile.spatialModes
+import io.github.librebuds.protocol.profile.spatialNeedsStableConnection
 import io.github.librebuds.session.GESTURE_SUB_KEYS
 import io.github.librebuds.state.BudsState
 import io.github.librebuds.state.SettingChange
@@ -33,9 +37,10 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import java.util.Locale
 
 /** Which string family an option's semantic key belongs to. */
-enum class OptionGroup { GESTURE, NOISE_CYCLE, EQUALIZER, SOUND_QUALITY, CANCELLATION_LEVEL, AWARENESS, EAR_TIP, PICKUP }
+enum class OptionGroup { GESTURE, NOISE_CYCLE, EQUALIZER, SOUND_QUALITY, CANCELLATION_LEVEL, AWARENESS, EAR_TIP, PICKUP, SPATIAL_MODE, SPATIAL_ROOM, LANGUAGE, CASE_TONE }
 
 /**
  * One selectable device value. [key] is the profile's semantic name, or null when the profile does
@@ -68,6 +73,12 @@ data class PinchControl(val slot: PinchSlot, val left: Picker?, val right: Picke
 
 /** Head control: on/off and, while on, the nod and shake actions. */
 data class HeadControl(val enabled: Boolean, val nod: Picker?, val shake: Picker?)
+
+/**
+ * Spatial audio: the mode and, while it is on, the room. [movesPriority]: turning it on now would
+ * also move the audio priority to a stable connection. [holdsPriority]: it is on and keeps it there.
+ */
+data class SpatialAudioModel(val mode: Picker, val room: Picker?, val movesPriority: Boolean, val holdsPriority: Boolean)
 
 /** Custom equalizer presets: the ones saved, and the slot a new one would take (null when all three are used). */
 data class CustomEqualizerModel(val presets: List<CustomPreset>, val freeSlot: Int?)
@@ -104,16 +115,25 @@ data class SettingsModel(
     val pickupMode: Picker? = null,
     /** Each side's sound state while the earbuds answer find requests; null when not offered. */
     val findEarbuds: Map<Side, Boolean>? = null,
+    val spatialAudio: SpatialAudioModel? = null,
+    /** Charging case sounds; the state is null while the earbuds do not know it. */
+    val caseTone: CaseToneState? = null,
+    val batteryCycles: CycleCounts? = null,
 ) {
     val hasSound: Boolean get() = lowLatency != null || soundQuality != null || language != null || hdCall != null || pickupMode != null
 }
 
-data class LanguageRow(val current: String?)
+/** [picker] is null when the language cannot be changed; its codes are positions in the earbuds' own list. */
+data class LanguageRow(val current: String?, val picker: Picker? = null, val tags: List<String> = emptyList())
+
+/** English name of a language tag, or the tag itself when it names no known language. */
+fun languageName(tag: String): String = Locale.forLanguageTag(tag).getDisplayName(Locale.ENGLISH).ifEmpty { tag }
 
 fun settingsModel(profile: Profile, state: BudsState): SettingsModel {
     val settings = state.settings
     fun shown(key: String, capability: String = key) =
         profile.supports(capability) && key !in settings.unanswered && key !in settings.unsupported
+    val spatial = spatialAudio(profile, state, priority = settings.soundQuality?.takeIf { shown("soundQuality") })
     return SettingsModel(
         wear = settings.wearDetection?.takeIf { shown("wear") },
         gestures = gestureControls(profile, state),
@@ -128,9 +148,14 @@ fun settingsModel(profile: Profile, state: BudsState): SettingsModel {
         lowLatency = settings.lowLatency?.takeIf { shown("lowLatency") },
         dynamicLatency = settings.lowLatencyDynamic == true,
         soundQuality = settings.soundQuality?.takeIf { shown("soundQuality") }?.let {
-            picker(it, options(profile.capabilities["soundQuality"]?.table("options"), emptyList()), OptionGroup.SOUND_QUALITY)
+            val all = options(profile.capabilities["soundQuality"]?.table("options"), emptyList())
+            picker(it, if (spatial?.holdsPriority == true) all.filter { option -> option.code == STABLE_CONNECTION } else all, OptionGroup.SOUND_QUALITY, all)
         },
-        language = settings.language?.takeIf { shown("language") }?.let { LanguageRow(it.current) },
+        language = settings.language?.takeIf { shown("language") }?.let { language ->
+            val tags = language.supported.takeIf { profile.supports("languageWrite") && it.size >= 2 }.orEmpty()
+            val current = tags.indexOfFirst { it.equals(language.current, ignoreCase = true) }.takeIf { it >= 0 }
+            LanguageRow(language.current, picker(current, tags.mapIndexed { i, tag -> SettingOption(i, null, languageName(tag)) }, OptionGroup.LANGUAGE), tags)
+        },
         multipointEnabled = state.multipointEnabled?.takeIf { shown("multipoint") },
         experimental = profile.capabilities.keys.filterTo(mutableSetOf()) { profile.verifiedOn(it) == null },
         awareness = awarenessPicker(profile, state),
@@ -152,6 +177,9 @@ fun settingsModel(profile: Profile, state: BudsState): SettingsModel {
             picker(it, listOf(SettingOption(PICKUP_VOICES, "voices"), SettingOption(PICKUP_SURROUNDINGS, "surroundings")), OptionGroup.PICKUP)
         },
         findEarbuds = settings.ringing.takeIf { profile.supports("findEarbuds") && it.isNotEmpty() },
+        spatialAudio = spatial,
+        caseTone = settings.caseTone?.takeIf { shown("caseTone") && it.supported },
+        batteryCycles = settings.batteryCycles?.takeIf { shown("batteryCycles") },
     )
 }
 
@@ -162,6 +190,29 @@ private const val EAR_TIP_SILICONE = 1
 private const val EAR_TIP_FOAM = 2
 private const val PICKUP_VOICES = 1
 private const val PICKUP_SURROUNDINGS = 0
+private const val STABLE_CONNECTION = 0
+
+private val SPATIAL_MODE_OPTIONS = listOf(
+    SettingOption(FeatureSwitch.SPATIAL_OFF, "off"),
+    SettingOption(FeatureSwitch.SPATIAL_FIXED, "fixed"),
+    SettingOption(FeatureSwitch.SPATIAL_HEAD_TRACKING, "head_tracking"),
+)
+private val SPATIAL_ROOM_OPTIONS = listOf("default", "theater", "movie_theater", "concert_hall").mapIndexed { code, key -> SettingOption(code, key) }
+
+/** Present only when the earbuds listed spatial audio in their ability answer. [priority] is the audio priority, null when not shown. */
+private fun spatialAudio(profile: Profile, state: BudsState, priority: Int?): SpatialAudioModel? {
+    val mode = featureState(Feature.SPATIAL_AUDIO, state) ?: return null
+    val offered = profile.spatialModes()
+    val picker = picker(mode, SPATIAL_MODE_OPTIONS.filter { it.code in offered }, OptionGroup.SPATIAL_MODE, SPATIAL_MODE_OPTIONS) ?: return null
+    val on = mode != FeatureSwitch.SPATIAL_OFF
+    val tied = profile.spatialNeedsStableConnection() && priority != null
+    return SpatialAudioModel(
+        mode = picker,
+        room = state.settings.features[Feature.SPATIAL_AUDIO]?.first?.takeIf { on }?.let { picker(it, SPATIAL_ROOM_OPTIONS, OptionGroup.SPATIAL_ROOM) },
+        movesPriority = tied && !on && priority != STABLE_CONNECTION,
+        holdsPriority = tied && on,
+    )
+}
 
 /**
  * A feature switch's state when the earbuds offer it: listed in the ability answer (features that
@@ -369,6 +420,26 @@ fun optionLabelRes(group: OptionGroup, key: String?): Int? = when (group) {
         "surroundings" -> R.string.pickup_surroundings
         else -> null
     }
+    OptionGroup.SPATIAL_MODE -> when (key) {
+        "off" -> R.string.off
+        "fixed" -> R.string.spatial_fixed
+        "head_tracking" -> R.string.spatial_head_tracking
+        else -> null
+    }
+    OptionGroup.SPATIAL_ROOM -> when (key) {
+        "default" -> R.string.spatial_room_default
+        "theater" -> R.string.spatial_room_theater
+        "movie_theater" -> R.string.spatial_room_movie_theater
+        "concert_hall" -> R.string.spatial_room_concert_hall
+        else -> null
+    }
+    // Languages carry their own names.
+    OptionGroup.LANGUAGE -> null
+    OptionGroup.CASE_TONE -> when (key) {
+        "on" -> R.string.on
+        "off" -> R.string.off
+        else -> null
+    }
 }
 
 /**
@@ -396,6 +467,8 @@ fun SettingChange.controlKey(): String = when (this) {
     is SettingChange.RestReminderChange -> "restReminder"
     is SettingChange.HdCallChange -> "hdCall"
     is SettingChange.PickupModeChange -> "pickupMode"
+    is SettingChange.LanguageChange -> "language"
+    is SettingChange.CaseToneChange -> "caseTone"
 }
 
 /** [state] as it will look once the device accepted this change; the optimistic value the UI shows. */
@@ -462,6 +535,8 @@ fun SettingChange.applyTo(state: BudsState): BudsState {
         is SettingChange.RestReminderChange -> state.copy(settings = settings.copy(restReminder = enabled))
         is SettingChange.HdCallChange -> state.copy(settings = settings.copy(hdCall = enabled))
         is SettingChange.PickupModeChange -> state.copy(settings = settings.copy(pickupMode = mode))
+        is SettingChange.LanguageChange -> state.copy(settings = settings.copy(language = settings.language?.copy(current = tag)))
+        is SettingChange.CaseToneChange -> state.copy(settings = settings.copy(caseTone = settings.caseTone?.copy(enabled = enabled)))
     }
 }
 

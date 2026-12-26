@@ -3,12 +3,16 @@ package io.github.librebuds.ui
 
 import io.github.librebuds.R
 import io.github.librebuds.protocol.command.AncState
+import io.github.librebuds.protocol.command.CaseToneState
 import io.github.librebuds.protocol.command.CustomPreset
+import io.github.librebuds.protocol.command.CycleCounts
 import io.github.librebuds.protocol.command.EqOperation
 import io.github.librebuds.protocol.command.EqualizerState
 import io.github.librebuds.protocol.command.Feature
 import io.github.librebuds.protocol.command.FeatureAbilities
 import io.github.librebuds.protocol.command.FeatureState
+import io.github.librebuds.protocol.command.FeatureSwitch
+import io.github.librebuds.protocol.command.LanguageInfo
 import io.github.librebuds.protocol.command.PinchSetting
 import io.github.librebuds.protocol.command.PinchSlot
 import io.github.librebuds.protocol.command.Side
@@ -21,6 +25,8 @@ import io.github.librebuds.ui.model.OptionGroup
 import io.github.librebuds.ui.model.applyTo
 import io.github.librebuds.ui.model.cancellationLevelPicker
 import io.github.librebuds.ui.model.controlKey
+import io.github.librebuds.ui.model.keyOf
+import io.github.librebuds.ui.model.languageName
 import io.github.librebuds.ui.model.optionLabelRes
 import io.github.librebuds.ui.model.settingsModel
 import org.junit.Assert.assertEquals
@@ -73,8 +79,8 @@ class FeatureSettingsModelTest {
         assertNull("not listed for Pro 5", m.hdCall)
         assertEquals(0, m.pickupMode!!.current)
         assertEquals(true, m.findEarbuds!![Side.RIGHT])
-        // Everything the Pro 5 profile lists is confirmed on hardware.
-        assertEquals(emptySet<String>(), m.experimental)
+        // Everything else the Pro 5 profile lists is confirmed on hardware.
+        assertEquals(setOf("spatialAudio", "languageWrite", "caseTone", "batteryCycles"), m.experimental)
     }
 
     @Test
@@ -136,6 +142,77 @@ class FeatureSettingsModelTest {
         assertEquals(R.string.eq_hifi_live, optionLabelRes(OptionGroup.EQUALIZER, "hifi_live"))
         assertEquals(R.string.awareness_adaptive, optionLabelRes(OptionGroup.AWARENESS, "adaptive"))
         assertEquals(R.string.gesture_answer_end, optionLabelRes(OptionGroup.GESTURE, "answer_end"))
+    }
+
+    private fun spatial(mode: Int, room: Int? = 1, soundQuality: Int? = 1) = BudsState(
+        settings = DeviceSettings(
+            abilities = FeatureAbilities(false, mapOf(0x16 to 0)),
+            features = mapOf(Feature.SPATIAL_AUDIO to FeatureState(0x18, mode, room)),
+            soundQuality = soundQuality,
+        ),
+    )
+
+    @Test
+    fun spatialAudioOnPro5TellsAboutTheAudioPriority() {
+        val pro5 = profile("freebuds-pro-5")
+        val off = settingsModel(pro5, spatial(mode = 0))
+        assertTrue(off.spatialAudio!!.movesPriority)
+        assertNull(off.spatialAudio!!.room)
+        assertEquals(listOf(0, 1), off.soundQuality!!.options.map { it.code })
+        assertEquals("nothing to move", false, settingsModel(pro5, spatial(mode = 0, soundQuality = 0)).spatialAudio!!.movesPriority)
+        assertEquals(false, settingsModel(pro5, spatial(mode = 0, soundQuality = null)).spatialAudio!!.movesPriority)
+
+        val on = settingsModel(pro5, spatial(mode = 1))
+        assertTrue(on.spatialAudio!!.holdsPriority)
+        assertEquals(1, on.spatialAudio!!.room!!.current)
+        assertEquals("only a stable connection can be chosen", listOf(0), on.soundQuality!!.options.map { it.code })
+        assertEquals("quality", on.soundQuality!!.keyOf(1))
+    }
+
+    @Test
+    fun spatialAudioOnOtherModels() {
+        val pro4 = settingsModel(profile("freebuds-pro-4"), spatial(mode = 2)).also { assertEquals(false, it.spatialAudio!!.holdsPriority) }
+        assertEquals(listOf(0, 1), pro4.soundQuality!!.options.map { it.code })
+        val fb5 = settingsModel(profile("freebuds-5"), spatial(mode = 1)).spatialAudio!!
+        assertEquals(listOf(0, 2), fb5.mode.options.map { it.code })
+        assertEquals("a mode not offered is still named", "head_tracking", fb5.mode.keyOf(1))
+        assertNull("not offered on FreeBuds 4", settingsModel(profile("freebuds-4"), spatial(mode = 2)).spatialAudio)
+        val notListed = spatial(mode = 2).let { it.copy(settings = it.settings.copy(abilities = FeatureAbilities(false, mapOf(0x07 to 1)))) }
+        assertNull("not in the ability answer", settingsModel(profile("freebuds-pro-5"), notListed).spatialAudio)
+    }
+
+    @Test
+    fun languagePickerNamesTheEarbudsOwnList() {
+        fun row(id: String, info: LanguageInfo) = settingsModel(profile(id), BudsState(settings = DeviceSettings(language = info))).language!!
+        val row = row("freebuds-6", LanguageInfo(null, listOf("zh-CN", "en-GB")))
+        assertNull(row.current)
+        assertNull(row.picker!!.current)
+        assertEquals(listOf("Chinese (China)", "English (United Kingdom)"), row.picker!!.options.map { it.label })
+        assertEquals(1, row("freebuds-6", LanguageInfo("en-GB", listOf("zh-CN", "en-GB"))).picker!!.current)
+        assertNull("nothing to choose from", row("freebuds-6", LanguageInfo("en-GB", listOf("en-GB"))).picker)
+        assertEquals("!", languageName("!"))
+    }
+
+    @Test
+    fun caseSoundsAndCyclesPerModel() {
+        val settings = DeviceSettings(caseTone = CaseToneState(true, null), batteryCycles = CycleCounts(3, null))
+        val pro5 = settingsModel(profile("freebuds-pro-5"), BudsState(settings = settings))
+        assertEquals(CaseToneState(true, null), pro5.caseTone)
+        assertEquals(CycleCounts(3, null), pro5.batteryCycles)
+        val fb5 = settingsModel(profile("freebuds-5"), BudsState(settings = settings))
+        assertNull(fb5.caseTone)
+        assertNull(fb5.batteryCycles)
+        assertNull(settingsModel(profile("freebuds-pro-5"), BudsState(settings = settings.copy(caseTone = CaseToneState(false, true)))).caseTone)
+    }
+
+    @Test
+    fun newChangesShowAtOnce() {
+        val state = spatial(mode = 0).let { it.copy(settings = it.settings.copy(caseTone = CaseToneState(true, true), language = LanguageInfo(null, listOf("zh-CN", "en-GB")))) }
+        assertEquals(2, SettingChange.FeatureValue(Feature.SPATIAL_AUDIO, 2).applyTo(state).settings.features[Feature.SPATIAL_AUDIO]?.state)
+        assertEquals(3, SettingChange.FeatureValue(Feature.SPATIAL_AUDIO, 3, FeatureSwitch.SPATIAL_ROOM).applyTo(state).settings.features[Feature.SPATIAL_AUDIO]?.first)
+        assertEquals(false, SettingChange.CaseToneChange(false).applyTo(state).settings.caseTone?.enabled)
+        assertEquals("en-GB", SettingChange.LanguageChange("en-GB").applyTo(state).settings.language?.current)
+        assertEquals(R.string.spatial_room_concert_hall, optionLabelRes(OptionGroup.SPATIAL_ROOM, "concert_hall"))
     }
 
     @Test

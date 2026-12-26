@@ -90,7 +90,7 @@ fun refusal(request: AutomationRequest.Command, state: BudsState, profile: Profi
 fun failureReason(error: Throwable): String {
     if (error is UnsupportedOperationException) return "not_supported"
     return when (error.toUiError()) {
-        UiError.REJECTED -> "rejected"
+        UiError.REJECTED, UiError.NOT_IN_CASE -> "rejected"
         UiError.NOT_CONNECTED -> "not_connected"
         UiError.NO_REPLY -> REASON_NO_REPLY
         UiError.UNKNOWN -> "unknown"

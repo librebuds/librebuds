@@ -67,6 +67,19 @@ class ProfileRegistryTest {
         assertNull(registry.profiles.first { it.id == "freebuds-neo" }.verifiedOn("anc"))
     }
 
+    /**
+     * Capabilities of the tested models that no real earbuds have confirmed yet. Remove an entry
+     * once its model confirmed it and the profile carries the date.
+     */
+    private val notYetConfirmed = mapOf(
+        "freebuds-5" to setOf("spatialAudio", "languageWrite"),
+        "freebuds-6" to setOf("spatialAudio", "languageWrite", "caseTone", "batteryCycles"),
+        "freebuds-pro-2" to setOf("spatialAudio", "languageWrite"),
+        "freebuds-pro-3" to setOf("spatialAudio", "languageWrite", "caseTone"),
+        "freebuds-pro-4" to setOf("spatialAudio", "languageWrite", "caseTone", "batteryCycles"),
+        "freebuds-pro-5" to setOf("spatialAudio", "languageWrite", "caseTone", "batteryCycles"),
+    )
+
     /** Only models tried with real earbuds may claim verification; every other profile stays unverified. */
     @Test
     fun onlyTestedModelsClaimVerification() {
@@ -76,8 +89,13 @@ class ProfileRegistryTest {
         )
         for (profile in registry.profiles) {
             for (capability in profile.capabilities.keys) {
-                assertEquals(profile.id in tested, profile.verifiedOn(capability) != null, "${profile.id}: $capability")
+                val confirmed = profile.id in tested && capability !in notYetConfirmed[profile.id].orEmpty()
+                assertEquals(confirmed, profile.verifiedOn(capability) != null, "${profile.id}: $capability")
             }
+        }
+        for ((id, capabilities) in notYetConfirmed) {
+            val listed = registry.profiles.first { it.id == id }.capabilities.keys
+            assertEquals(emptySet<String>(), capabilities - listed, "$id: listed here but not in the profile")
         }
     }
 

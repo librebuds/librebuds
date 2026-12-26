@@ -1,6 +1,8 @@
 // LibreBuds - Copyright (C) 2026 LibreBuds contributors - SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.librebuds.state
 
+import io.github.librebuds.protocol.command.CaseToneState
+import io.github.librebuds.protocol.command.CycleCounts
 import io.github.librebuds.protocol.command.EqOperation
 import io.github.librebuds.protocol.command.EqualizerState
 import io.github.librebuds.protocol.command.Feature
@@ -25,7 +27,8 @@ import io.github.librebuds.protocol.command.Side
  * [abilities] is the feature-switch ability answer (null: not answered); [features] the feature
  * switch states read so far; [pinch] the pinch slots read so far; [equalizerExtended] whether the
  * extended presets are available; [ringing] each side's find-earbuds sound state, present once the
- * earbuds answered a state query (or reported one).
+ * earbuds answered a state query (or reported one). [caseTone] is the charging case's sound setting,
+ * [batteryCycles] the earbuds' charge cycles.
  */
 data class DeviceSettings(
     val wearDetection: Boolean? = null,
@@ -43,6 +46,8 @@ data class DeviceSettings(
     val hdCall: Boolean? = null,
     val pickupMode: Int? = null,
     val ringing: Map<Side, Boolean> = emptyMap(),
+    val caseTone: CaseToneState? = null,
+    val batteryCycles: CycleCounts? = null,
     val unanswered: Set<String> = emptySet(),
     val unsupported: Set<String> = emptySet(),
 )
@@ -69,7 +74,7 @@ sealed interface SettingChange {
 
     data class HostCommand(val action: HostAction, val mac: String) : SettingChange
 
-    /** A feature switch field: TLV 2 (on/off, or the ear tip type) or head control's nod or shake action. */
+    /** A feature switch field: TLV 2 (on/off, the ear tip type or the spatial audio mode), head control's nod or shake action, or the spatial audio room. */
     data class FeatureValue(val feature: Feature, val value: Int, val field: Int = 2) : SettingChange
 
     /** A pinch slot; tap slots send one value for both earbuds ([left] only), pinch and hold one side per change. */
@@ -89,4 +94,10 @@ sealed interface SettingChange {
     data class HdCallChange(val enabled: Boolean) : SettingChange
 
     data class PickupModeChange(val mode: Int) : SettingChange
+
+    /** Voice prompt language; [tag] is one of the tags the earbuds reported. */
+    data class LanguageChange(val tag: String) : SettingChange
+
+    /** Charging case sounds; taken only while both earbuds are in the open case. */
+    data class CaseToneChange(val enabled: Boolean) : SettingChange
 }

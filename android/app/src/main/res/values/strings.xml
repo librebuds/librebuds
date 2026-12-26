@@ -47,6 +47,7 @@
     <string name="error_rejected">The earbuds did not apply the setting</string>
     <string name="error_not_connected">Earbuds not connected</string>
     <string name="error_no_reply">No reply from the earbuds</string>
+    <string name="error_not_in_case">Put both earbuds in the case, leave the lid open and try again</string>
     <string name="error_unknown">Something went wrong</string>
     <string name="no_freebuds_paired_title">No FreeBuds paired</string>
     <string name="no_freebuds_paired">Pair your FreeBuds in Bluetooth settings first.</string>
@@ -234,4 +235,24 @@
     <string name="find_ring">Play sound</string>
     <string name="find_stop">Stop</string>
     <string name="find_warning">Take the earbuds out of your ears first. The sound is loud.</string>
+    <string name="section_spatial_audio">Spatial audio</string>
+    <string name="spatial_mode">Mode</string>
+    <string name="spatial_fixed">Fixed</string>
+    <string name="spatial_head_tracking">Head tracking</string>
+    <string name="spatial_room">Room</string>
+    <string name="spatial_room_default">Default</string>
+    <string name="spatial_room_theater">Theater</string>
+    <string name="spatial_room_movie_theater">Movie theater</string>
+    <string name="spatial_room_concert_hall">Concert hall</string>
+    <string name="spatial_hint">The earbuds do the processing, which uses more of their battery.</string>
+    <string name="spatial_priority_title">Turn on spatial audio?</string>
+    <string name="spatial_priority_message">Audio priority will switch from Sound quality to Stable connection. Sound quality cannot be chosen while spatial audio is on, and it does not come back by itself when you turn spatial audio off.</string>
+    <string name="spatial_priority_confirm">Turn on</string>
+    <string name="spatial_holds_priority">While spatial audio is on, only Stable connection can be chosen.</string>
+    <string name="section_case">Charging case</string>
+    <string name="case_tone">Case sounds</string>
+    <string name="case_tone_hint">To change this, put both earbuds in the case and leave the lid open.</string>
+    <string name="section_battery">Battery</string>
+    <string name="battery_cycles">Charge cycles</string>
+    <string name="battery_cycles_value">Left %1$s, right %2$s</string>
 </resources>

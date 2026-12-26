@@ -195,6 +195,16 @@
     },
     "pickupMode": {
       "verified": "2026-12-26"
+    },
+    "languageWrite": {
+      "verified": null
+    },
+    "spatialAudio": {
+      "verified": null,
+      "headTracking": true
+    },
+    "caseTone": {
+      "verified": null
     }
   }
 }

@@ -227,6 +227,20 @@
     },
     "pickupMode": {
       "verified": "2026-10-03"
+    },
+    "languageWrite": {
+      "verified": null
+    },
+    "spatialAudio": {
+      "verified": null,
+      "headTracking": true,
+      "stableConnection": true
+    },
+    "caseTone": {
+      "verified": null
+    },
+    "batteryCycles": {
+      "verified": null
     }
   }
 }
