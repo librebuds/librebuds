@@ -132,6 +132,10 @@ class BudsController(
 
     override val state: StateFlow<BudsState> = mutable.asStateFlow()
 
+    // Worn-state read started by an older wear report; [wornSilent] once these earbuds did not answer it.
+    private var wornJob: Job? = null
+    private var wornSilent = false
+
     suspend fun connect(address: String, name: String?) = connectLock.withLock {
         if (session != null && mutable.value.address == address && mutable.value.isConnected) return@withLock
         val myGeneration = generation.incrementAndGet()
@@ -850,7 +854,8 @@ class BudsController(
         Battery.parse(packet)?.let { battery -> mutable.update { it.copy(battery = battery, updatedAtMillis = clock()) } }
         Anc.parseState(packet)?.let { anc -> mutable.update { it.copy(anc = anc, updatedAtMillis = clock()) } }
         WearDetection.parse(packet)?.let { on -> updateSettings("wear") { it.copy(wearDetection = on) } }
-        WearDetection.parseInEar(packet)?.let { inEar -> mutable.update { it.copy(inEar = inEar, updatedAtMillis = clock()) } }
+        WearDetection.parseWorn(packet)?.let { worn -> setInEar(worn.any) }
+        WearDetection.parseLegacyReport(packet)?.let(::onLegacyWearReport)
         for ((subKey, gesture) in GESTURE_SUB_KEYS) {
             Gestures.parse(gesture, packet)
                 ?.takeIf { it.left != null || it.right != null || it.inCall != null }
@@ -898,6 +903,32 @@ class BudsController(
      * Applies [change] to the settings. [answered] is the key of the setting whose value just
      * arrived: a reply that comes in after its read timed out still makes the setting available.
      */
+    private fun setInEar(inEar: Boolean) = mutable.update { it.copy(inEar = inEar, updatedAtMillis = clock()) }
+
+    /** An older wear report: the worn state itself decides, and [reported] only where the earbuds do not answer that. */
+    private fun onLegacyWearReport(reported: Boolean) {
+        if (wornSilent) return setInEar(reported)
+        wornJob?.cancel()
+        wornJob = scope.launch {
+            if (!readWorn() && session != null) {
+                wornSilent = true
+                setInEar(reported)
+            }
+        }
+    }
+
+    /** Asks which earbuds are worn; the reply reaches the state like a push. False when it was not answered. */
+    private suspend fun readWorn(): Boolean {
+        val current = session ?: return false
+        return current.request(WearDetection.readWorn(), timeoutMillis = OPTIONAL_READ_MILLIS, retries = 0, countsTowardGiveUp = false)
+            .getOrNull()?.let(WearDetection::parseWorn) != null
+    }
+
+    /** Not read at connect: the vendor app also asks only when it needs the answer, and some models push changes. */
+    override suspend fun refreshInEar() {
+        if (!wornSilent) readWorn()
+    }
+
     private fun updateSettings(answered: String? = null, change: (DeviceSettings) -> DeviceSettings) {
         mutable.update {
             val next = change(it.settings)
@@ -951,6 +982,9 @@ class BudsController(
         old?.close()
     }
 
+        wornJob?.cancel()
+        wornJob = null
+        wornSilent = false
     private companion object {
         const val TAG = "BudsController"
 

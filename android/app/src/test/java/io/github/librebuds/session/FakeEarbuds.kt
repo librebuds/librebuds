@@ -31,6 +31,7 @@ data class FakeHost(val mac: String, val name: String, var state: Int, var prefe
  * [lowLatencyAckLive] picks the low-latency write ack: null (default) a status record as the real
  * earbuds send, true the live value on TLV 2, false a TLV 2 = 0 (both without a status record).
  * [lowLatencySupport] is the probe's TLV 3 (null = the model answers the probe with the unsupported status).
+ * [worn] is the 2B/25 answer, left and right (null = not answered); [variant] is 01/07 TLV 25 (null = left out).
  * [soundQualityCapability] is 2B/A3 TLV 1 (null = left out).
  * [rawReplies] answers a command id with these exact payload bytes (service, command, TLVs) instead
  * of the scripted reply; a write is still applied first.
@@ -46,6 +47,8 @@ class FakeEarbuds(
     val acceptModes: Set<Int> = setOf(0, 1, 2),
     var silent: Boolean = false,
     var wear: Boolean = true,
+    var worn: Pair<Boolean, Boolean>? = null,
+    var variant: Int? = null,
     val gestures: MutableMap<Gesture, FakeGesture> = Gesture.entries.associateWith { FakeGesture(left = 1, right = 1) }.toMutableMap(),
     var equalizerPreset: Int = 1,
     val equalizerPresets: List<Int> = listOf(1, 2, 3),
@@ -77,7 +80,12 @@ class FakeEarbuds(
 
     fun ancPush(): ByteArray = Packet(CommandId(0x2B, 0x2A), listOf(Tlv.of(1, ancLevel, ancMode))).toFrame()
 
-    fun inEarPush(inEar: Boolean): ByteArray = Packet(CommandId(0x2B, 0x03), listOf(Tlv.of(8, if (inEar) 1 else 0))).toFrame()
+    fun legacyWearPush(value: Boolean, type: Int = 8): ByteArray = Packet(CommandId(0x2B, 0x03), listOf(Tlv.of(type, if (value) 1 else 0))).toFrame()
+
+    fun wornPush(left: Boolean, right: Boolean): ByteArray = wornPacket(left, right).toFrame()
+
+    private fun wornPacket(left: Boolean, right: Boolean) =
+        Packet(CommandId(0x2B, 0x25), listOf(Tlv.of(1, if (left) 1 else 0), Tlv.of(2, if (right) 1 else 0)))
 
     /** The current [hosts] as unsolicited `2B/31` rows, in the same order an enumerate gets them. */
     fun hostRowPush(): List<ByteArray> = hostRows().map { it.toFrame() }
@@ -136,6 +144,7 @@ class FakeEarbuds(
                 listOf(Packet(request.id, listOf(Tlv.of(2, 0))))
             }
             "2B/11" -> listOf(Packet(request.id, listOf(Tlv.of(1, if (wear) 1 else 0))))
+            "2B/25" -> listOfNotNull(worn?.let { (left, right) -> wornPacket(left, right) })
             "2B/10" -> {
                 if (apply) request.byte(1)?.let { wear = it != 0 }
                 listOf(ack(request))

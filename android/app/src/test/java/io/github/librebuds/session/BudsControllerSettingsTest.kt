@@ -15,6 +15,7 @@ import io.github.librebuds.state.LinkState
 import io.github.librebuds.state.SettingChange
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -286,14 +287,68 @@ class BudsControllerSettingsTest {
     }
 
     @Test
-    fun inEarPushUpdatesState() = runTest {
+    fun wornPushUpdatesInEarForEitherEarbud() = runTest {
         val earbuds = FakeEarbuds()
         val links = mutableListOf<FakeLink>()
         val c = controller(earbuds, links)
         c.connect("AA", "x")
-        links.single().deliver(earbuds.inEarPush(true))
+        assertNull(c.state.value.inEar)
+        for ((left, right) in listOf(true to true, false to true, false to false, true to false)) {
+            links.single().deliver(earbuds.wornPush(left, right))
+            runCurrent()
+            assertEquals("$left $right", left || right, c.state.value.inEar)
+        }
+        // The pushes are enough: nothing was asked.
+        assertEquals(0, links.single().sentIds().count { it == "2B/25" })
+    }
+
+    @Test
+    fun aLegacyReportAsksForTheWornStateInsteadOfTrustingItsOwnValue() = runTest {
+        val earbuds = FakeEarbuds(worn = true to false)
+        val links = mutableListOf<FakeLink>()
+        val c = controller(earbuds, links)
+        c.connect("AA", "x")
+        // As FreeBuds 5 sends them: two reports, one per TLV.
+        links.single().deliver(earbuds.legacyWearPush(false, type = 9))
+        links.single().deliver(earbuds.legacyWearPush(false, type = 8))
+        // Runs in the background scope, which advanceUntilIdle does not wait for.
+        advanceTimeBy(2_000)
         runCurrent()
         assertEquals(true, c.state.value.inEar)
+    }
+
+    @Test
+    fun aLegacyReportCountsWhereTheWornStateIsNotAnswered() = runTest {
+        val earbuds = FakeEarbuds(worn = null)
+        val links = mutableListOf<FakeLink>()
+        val c = controller(earbuds, links)
+        c.connect("AA", "x")
+        links.single().deliver(earbuds.legacyWearPush(true))
+        advanceTimeBy(2_000)
+        runCurrent()
+        assertEquals(true, c.state.value.inEar)
+        links.single().deliver(earbuds.legacyWearPush(false))
+        advanceTimeBy(2_000)
+        runCurrent()
+        assertEquals(false, c.state.value.inEar)
+        // Asked once; a model that stays silent is not asked again in this session.
+        assertEquals(1, links.single().sentIds().count { it == "2B/25" })
+        assertTrue(c.state.value.isConnected)
+    }
+
+    @Test
+    fun refreshInEarReadsTheWornState() = runTest {
+        val earbuds = FakeEarbuds(worn = false to true)
+        val links = mutableListOf<FakeLink>()
+        val c = controller(earbuds, links)
+        c.refreshInEar()
+        assertNull(c.state.value.inEar)
+        c.connect("AA", "x")
+        c.refreshInEar()
+        assertEquals(true, c.state.value.inEar)
+        earbuds.worn = false to false
+        c.refreshInEar()
+        assertEquals(false, c.state.value.inEar)
     }
 
     @Test

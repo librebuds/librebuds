@@ -58,6 +58,9 @@ interface BudsRepository {
     /** Reconnects after another client took the link (spec 8). */
     suspend fun takeOver(): Result<Unit> = Result.success(Unit)
 
+    /** Asks the earbuds whether they are worn right now ([BudsState.inEar]); does nothing when they do not say. */
+    suspend fun refreshInEar() = Unit
+
     /**
      * Applies one settings change; succeeds only once a read-back after the settle delay shows
      * the device took it. Same cancellation contract as [setAnc].

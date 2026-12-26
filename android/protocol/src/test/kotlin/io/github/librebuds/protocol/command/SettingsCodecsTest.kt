@@ -3,12 +3,20 @@ package io.github.librebuds.protocol.command
 
 import io.github.librebuds.protocol.CommandId
 import io.github.librebuds.protocol.Packet
+import io.github.librebuds.protocol.packetOf
+import io.github.librebuds.protocol.repoRoot
 import io.github.librebuds.protocol.tlv.Tlv
 import io.github.librebuds.protocol.util.hexToBytes
 import io.github.librebuds.protocol.util.toHex
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.io.File
 
 class SettingsCodecsTest {
     @Test
@@ -20,10 +28,49 @@ class SettingsCodecsTest {
     }
 
     @Test
-    fun inEarFromTlv8Or9() {
-        assertEquals(true, WearDetection.parseInEar(Packet(CommandId(0x2B, 0x03), listOf(Tlv.of(8, 1)))))
-        assertEquals(false, WearDetection.parseInEar(Packet(CommandId(0x2B, 0x03), listOf(Tlv.of(9, 0)))))
-        assertNull(WearDetection.parseInEar(Packet(CommandId(0x2B, 0x03), listOf(Tlv.of(1, 1)))))
+    fun wornEarbudsFromCapturedWearStates() {
+        assertEquals("2B 25 01 00 02 00", WearDetection.readWorn().toPayload().toHex())
+        val worn = File(repoRoot(), "test-vectors/round2/wear-state.jsonl").readLines().filter { it.isNotBlank() }
+            .map { Json.parseToJsonElement(it).jsonObject }
+            .associate { it.getValue("id").jsonPrimitive.content to WearDetection.parseWorn(packetOf(it.getValue("hex").jsonPrimitive.content)) }
+        assertEquals(
+            mapOf(
+                "wear-state-freebuds-5-1" to WornEarbuds(left = false, right = false),
+                "wear-state-freebuds-6-1" to WornEarbuds(left = false, right = true),
+                "wear-state-freebuds-pro-3-1" to WornEarbuds(left = false, right = false),
+                "wear-state-freebuds-pro-3-2" to WornEarbuds(left = true, right = true),
+                "wear-state-freebuds-pro-3-3" to WornEarbuds(left = false, right = true),
+            ),
+            worn,
+        )
+    }
+
+    @Test
+    fun oneWornEarbudIsEnoughForInEar() {
+        assertTrue(WornEarbuds(left = true, right = false).any)
+        assertTrue(WornEarbuds(left = false, right = true).any)
+        assertTrue(WornEarbuds(left = true, right = true).any)
+        assertFalse(WornEarbuds(left = false, right = false).any)
+    }
+
+    @Test
+    fun wearStateWithoutBothWornFlagsSaysNothing() {
+        fun parse(command: Int, vararg tlvs: Tlv) = WearDetection.parseWorn(Packet(CommandId(0x2B, command), tlvs.toList()))
+        // The answer to a query for the in-case flags only.
+        assertNull(parse(0x25, Tlv.of(3, 1), Tlv.of(4, 1)))
+        assertNull(parse(0x25, Tlv.of(1, 1)))
+        assertNull(parse(0x25, Tlv.of(1, 1, 0), Tlv.of(2, 1)))
+        assertNull(parse(0x25, Tlv.of(Status.TYPE, 0, 1, 0x86, 0xA3)))
+        assertNull(parse(0x03, Tlv.of(1, 1), Tlv.of(2, 1)))
+    }
+
+    @Test
+    fun legacyReportFromTlv8Or9() {
+        fun parse(vararg tlvs: Tlv) = WearDetection.parseLegacyReport(Packet(CommandId(0x2B, 0x03), tlvs.toList()))
+        assertEquals(true, parse(Tlv.of(8, 1)))
+        assertEquals(false, parse(Tlv.of(9, 0)))
+        // TLV 1 to 6 of the same command are a noise control report.
+        assertNull(parse(Tlv.of(1, 1), Tlv.of(2, 1)))
     }
 
     @Test

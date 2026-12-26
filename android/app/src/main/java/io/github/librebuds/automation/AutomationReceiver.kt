@@ -41,6 +41,8 @@ class AutomationReceiver : BroadcastReceiver() {
     private suspend fun handle(app: LibreBudsApp, request: AutomationRequest) {
         val deadline = SystemClock.elapsedRealtime() + ANSWER_MILLIS
         if (request !is AutomationRequest.Invalid) awaitLink(app)
+        // Not every model reports a change of the worn state by itself.
+        if (request == AutomationRequest.GetState) app.repository.refreshInEar()
         val state = app.repository.state.value
         when (request) {
             AutomationRequest.GetState -> sendAutomation(app, ACTION_STATE, stateExtras(state) + (EXTRA_TRIGGER to TRIGGER_REQUEST))

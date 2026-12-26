@@ -184,7 +184,9 @@ and sends none. Tested with Tasker 6.7.9 and FreeBuds 6.
 | `charging_left`, `charging_right`, `charging_case` | `true` or `false` |
 | `noise_control` | `off`, `noise_cancellation` or `awareness` |
 
-`in_ear` is there only once the earbuds have reported it, which not every model does.
+`in_ear` is `true` when at least one earbud is worn. An earbud held in the hand can count as worn. It is
+there only once the earbuds have reported it. Some models do not report every change by themselves, so
+send `GET_STATE` when you need the current value.
 
 `io.github.librebuds.automation.RESULT` answers each `SET_` command.
 
