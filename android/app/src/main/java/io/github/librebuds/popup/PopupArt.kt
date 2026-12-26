@@ -2,6 +2,8 @@
 package io.github.librebuds.popup
 
 import io.github.librebuds.R
+import io.github.librebuds.ui.components.ColourArt
+import io.github.librebuds.ui.components.ColourVariants
 
 /** What the card popup draws: our animated vector drawing, or the model's case-opening clip. */
 enum class ArtVariant { VECTOR, VIDEO }
@@ -21,10 +23,17 @@ private val animations = mapOf(
 /**
  * Picks the artwork for a profile: its clip from [videos] (profile id to light/dark clip) when it has
  * one, otherwise the vector drawing of its `art` [shape]. Unknown shapes get the generic drawing.
+ * A colour [variant] with its own clip in [colours] comes first.
  */
-fun artFor(profileId: String, shape: String, videos: Map<String, Pair<Int, Int>> = PopupVideos.clips): PopupArt {
+fun artFor(
+    profileId: String,
+    shape: String,
+    videos: Map<String, Pair<Int, Int>> = PopupVideos.clips,
+    variant: Int? = null,
+    colours: Map<String, Map<Int, ColourArt>> = ColourVariants.table,
+): PopupArt {
     val avd = animations[shape] ?: animations.getValue("generic")
-    val clip = videos[profileId]
+    val clip = ColourVariants.find(profileId, variant, colours)?.let { it.clipLight to it.clipDark } ?: videos[profileId]
     return if (clip != null) {
         PopupArt(ArtVariant.VIDEO, avd, clip.first, clip.second)
     } else {

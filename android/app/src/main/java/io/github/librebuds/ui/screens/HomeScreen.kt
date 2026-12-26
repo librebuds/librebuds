@@ -124,7 +124,7 @@ fun HomeScreen(
                                 name = pair.label,
                                 description = pairDescriptionText(pair.model ?: stringResource(R.string.unknown_model), pair.battery),
                                 orientation = ListItemOrientation.Vertical,
-                                leadingContent = { ProductThumbnail(pair.art, pair.profileId) },
+                                leadingContent = { ProductThumbnail(pair.art, pair.profileId, pair.variant) },
                                 onClick = { onOpen(pair) }
                             )
                         }
@@ -156,7 +156,7 @@ internal fun openBluetoothSettings(context: Context) {
  * near-white card behind it in light theme too.
  */
 @Composable
-private fun ProductThumbnail(art: String, profileId: String? = null) {
+private fun ProductThumbnail(art: String, profileId: String? = null, variant: Int? = null) {
     val dark = isSystemInDarkTheme()
     val tile = if (dark) Color(0xFF2C2C2E) else Color(0xFFD1D1D8)
     val outline = if (dark) Color(0x33FFFFFF) else Color(0x4D000000)
@@ -169,7 +169,7 @@ private fun ProductThumbnail(art: String, profileId: String? = null) {
         contentAlignment = Alignment.Center
     ) {
         Image(
-            painter = painterResource(ProductArt.thumbnail(art, profileId)),
+            painter = painterResource(ProductArt.thumbnail(art, profileId, variant)),
             contentDescription = null,
             modifier = Modifier.size(48.dp)
         )

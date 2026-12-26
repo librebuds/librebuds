@@ -134,6 +134,11 @@ class AutomationTest {
     }
 
     @Test
+    fun theColourIsNotBroadcast() {
+        assertEquals(stateExtras(connected), stateExtras(connected.copy(subModelId = 2)))
+    }
+
+    @Test
     fun unknownValuesAreLeftOut() {
         assertEquals(mapOf("connected" to true), stateExtras(BudsState(link = LinkState.CONNECTED)))
         // The last known values of earbuds that are gone must not pass for current ones.

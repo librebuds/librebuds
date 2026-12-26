@@ -22,6 +22,7 @@ class StateStoreTest {
         profileId = "freebuds-6",
         battery = battery,
         anc = AncState(modeCode = 1, level = 3),
+        subModelId = 2,
         updatedAtMillis = 1_700_000_000_000,
     )
 
@@ -93,6 +94,13 @@ class StateStoreTest {
     fun stateSavedWithoutDeviceDetailsStillLoads() {
         val old = PersistedState.from(full, BOOT).encode().replace(Regex(",\\s*\"(model|firmware|serial)\":\"[^\"]*\""), "")
         assertEquals(DeviceSummary(), PersistedState.decode(old)?.toBudsState({ false }, BOOT)?.device)
+    }
+
+    @Test
+    fun stateSavedWithoutAColourVariantStillLoads() {
+        val old = PersistedState.from(full, BOOT).encode().replace(",\"subModelId\":2", "")
+        assertFalse(old.contains("subModelId"))
+        assertEquals(full.copy(subModelId = null), PersistedState.decode(old)?.toBudsState({ false }, BOOT))
     }
 
     @Test

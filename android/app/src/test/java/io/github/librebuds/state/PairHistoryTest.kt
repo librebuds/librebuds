@@ -33,4 +33,23 @@ class PairHistoryTest {
         assertTrue("00:00:00:00:00:00" !in history)
         assertTrue("00:00:00:00:00:13" in history)
     }
+
+    @Test
+    fun colourVariantsAreKeptPerPair() {
+        var variants = PairHistoryCodec.recordVariant(emptyMap(), "aa:bb:cc:dd:ee:ff", 0x17)
+        variants = PairHistoryCodec.recordVariant(variants, "11:22:33:44:55:66", 0)
+        variants = PairHistoryCodec.recordVariant(variants, "AA:BB:CC:DD:EE:FF", 2)
+        assertEquals(mapOf("11:22:33:44:55:66" to 0, "AA:BB:CC:DD:EE:FF" to 2), variants)
+        val stored = PairHistoryCodec.encode(variants.mapValues { it.value.toLong() })
+        assertEquals(variants, PairHistoryCodec.decodeVariants(stored))
+    }
+
+    @Test
+    fun variantListIsBoundedAndSkipsNonsense() {
+        var variants = emptyMap<String, Int>()
+        repeat(PairHistoryCodec.MAX_ENTRIES + 4) { i -> variants = PairHistoryCodec.recordVariant(variants, "00:00:00:00:00:%02X".format(i), 1) }
+        assertEquals(PairHistoryCodec.MAX_ENTRIES, variants.size)
+        assertTrue("00:00:00:00:00:13" in variants)
+        assertEquals(mapOf("A" to 255), PairHistoryCodec.decodeVariants("A=255;B=256;C=-1;D=x"))
+    }
 }

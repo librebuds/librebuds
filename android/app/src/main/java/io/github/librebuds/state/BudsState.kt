@@ -30,7 +30,10 @@ data class BudsState(
     val settings: DeviceSettings = DeviceSettings(),
     val hosts: List<HostRow> = emptyList(),
     val multipointEnabled: Boolean? = null,
+    /** At least one earbud is worn; null until the earbuds reported it. */
     val inEar: Boolean? = null,
+    /** Colour variant of these earbuds, which picks their pictures; null when never reported. */
+    val subModelId: Int? = null,
 ) {
     val isConnected: Boolean get() = link == LinkState.CONNECTED
 }
@@ -55,11 +58,11 @@ interface BudsRepository {
 
     suspend fun refresh(): Result<Unit>
 
-    /** Reconnects after another client took the link (spec 8). */
-    suspend fun takeOver(): Result<Unit> = Result.success(Unit)
-
     /** Asks the earbuds whether they are worn right now ([BudsState.inEar]); does nothing when they do not say. */
     suspend fun refreshInEar() = Unit
+
+    /** Reconnects after another client took the link (spec 8). */
+    suspend fun takeOver(): Result<Unit> = Result.success(Unit)
 
     /**
      * Applies one settings change; succeeds only once a read-back after the settle delay shows

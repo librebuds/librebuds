@@ -32,6 +32,7 @@ import io.github.librebuds.state.PairHistory
  * The paired FreeBuds and which of them are connected to the phone, each from its own Bluetooth state
  * (ACL, A2DP or headset), not only the pair the controller holds. [permissionMissing] means the list
  * could not be read at all. [lastConnectedAt] is when each pair last connected, by uppercase address.
+ * [variants] is each pair's last known colour variant, by uppercase address.
  * [settled] is false only for the first read during composition, which may not see links yet (the
  * ACL probe and the audio profiles answer later); the start jump waits for a settled read.
  */
@@ -41,6 +42,7 @@ data class Detection(
     val permissionMissing: Boolean,
     val lastConnectedAt: Map<String, Long> = emptyMap(),
     val settled: Boolean = true,
+    val variants: Map<String, Int> = emptyMap(),
 ) {
     fun isConnected(address: String): Boolean = address.uppercase() in connected
 }

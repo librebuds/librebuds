@@ -132,7 +132,7 @@ fun DeviceScreen(
             }
             if (!current) return@Column
             if (batteries.isNotEmpty()) {
-                BatteryView(batteries, pair.art, pair.profileId)
+                BatteryView(batteries, pair.art, pair.profileId, pair.variant)
             }
             if (ui.state.isConnected && "anc" in ui.state.capabilities) {
                 NoiseControlSettings(

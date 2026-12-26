@@ -132,7 +132,7 @@ class FakeEarbuds(
             return listOf(Packet(request.id, result))
         }
         return when (id) {
-            "01/07" -> listOf(Packet(request.id, listOf(Tlv(15, sku.toByteArray()), Tlv(7, "FW 1.0.0.100".toByteArray()), Tlv(9, "TESTSERIAL000001".toByteArray()))))
+            "01/07" -> listOf(Packet(request.id, listOf(Tlv(15, sku.toByteArray()), Tlv(7, "FW 1.0.0.100".toByteArray()), Tlv(9, "TESTSERIAL000001".toByteArray())) + listOfNotNull(variant?.let { Tlv.of(25, it) })))
             "01/08" -> listOf(Packet(request.id, listOf(Tlv.of(1, minOf(levels.first, levels.second)), Tlv.of(2, levels.first, levels.second, levels.third), Tlv.of(3, 0, 0, 0))))
             "2B/2A" -> listOf(Packet(request.id, listOf(Tlv.of(1, ancLevel, ancMode))))
             "2B/04" -> {

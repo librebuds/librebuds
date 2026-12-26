@@ -28,7 +28,13 @@ data class PairRow(
     val art: String = "generic",
     /** The profile id, which picks a model-specific product image when one exists (see ProductArt). */
     val profileId: String? = null,
+    /** The colour variant of this very pair, live or last known (see [variantOf]). */
+    val variant: Int? = null,
 )
+
+/** The colour variant of the pair at [address]: what the controller holds for it, else the last known one. */
+fun variantOf(address: String, detection: Detection, state: BudsState): Int? =
+    state.subModelId?.takeIf { address.equals(state.address, ignoreCase = true) } ?: detection.variants[address.uppercase()]
 
 /**
  * The list, like LibrePods: only the FreeBuds connected right now (to the phone, or through the
@@ -64,6 +70,7 @@ fun pairRows(
             label = label,
             art = art,
             profileId = profileId,
+            variant = variantOf(address, detection, state),
         )
     }
     val demoProfile = profileOf(state.profileId)

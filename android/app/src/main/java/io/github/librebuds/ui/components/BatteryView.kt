@@ -58,7 +58,8 @@ import kotlin.io.encoding.ExperimentalEncodingApi
 fun BatteryView(
     batteryList: List<Battery>,
     art: String = "generic",
-    profileId: String? = null
+    profileId: String? = null,
+    variant: Int? = null
 ) {
     val parts = batteryParts(batteryList)
 
@@ -76,7 +77,7 @@ fun BatteryView(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Image(
-                        painter = painterResource(ProductArt.part(part.part, art, profileId)),
+                        painter = painterResource(ProductArt.part(part.part, art, profileId, variant)),
                         contentDescription = stringResource(part.imageLabel()),
                         alpha = if (part.missing) MISSING_ALPHA else 1f,
                         modifier = Modifier

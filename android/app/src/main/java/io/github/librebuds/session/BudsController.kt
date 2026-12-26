@@ -103,6 +103,8 @@ class BudsController(
     val frameLog: FrameLog? = null,
     private val eventLog: EventLog? = null,
     initial: BudsState = BudsState(),
+    /** The colour variant remembered for an address, for a pair this process has not talked to yet. */
+    private val knownVariant: (String) -> Int? = { null },
 ) : BudsRepository {
     private val mutable = MutableStateFlow(initial)
     private val connectLock = Mutex()
@@ -130,11 +132,11 @@ class BudsController(
     // Refresh started by a 2B/36 change push; a newer push restarts it.
     private var hostPushJob: Job? = null
 
-    override val state: StateFlow<BudsState> = mutable.asStateFlow()
-
     // Worn-state read started by an older wear report; [wornSilent] once these earbuds did not answer it.
     private var wornJob: Job? = null
     private var wornSilent = false
+
+    override val state: StateFlow<BudsState> = mutable.asStateFlow()
 
     suspend fun connect(address: String, name: String?) = connectLock.withLock {
         if (session != null && mutable.value.address == address && mutable.value.isConnected) return@withLock
@@ -151,6 +153,7 @@ class BudsController(
             anc = previous?.anc,
             device = previous?.device ?: DeviceSummary(),
             updatedAtMillis = previous?.updatedAtMillis,
+            subModelId = previous?.subModelId ?: knownVariant(address),
         )
         event("connect ${EventLog.maskMac(address)} (generation $myGeneration)")
         val link = openLink(address, myGeneration)
@@ -189,6 +192,7 @@ class BudsController(
                     serial = info?.serial ?: it.device.serial,
                 ),
                 updatedAtMillis = clock(),
+                subModelId = info?.subModelId ?: it.subModelId,
             )
         }
 
@@ -899,10 +903,6 @@ class BudsController(
         }
     }
 
-    /**
-     * Applies [change] to the settings. [answered] is the key of the setting whose value just
-     * arrived: a reply that comes in after its read timed out still makes the setting available.
-     */
     private fun setInEar(inEar: Boolean) = mutable.update { it.copy(inEar = inEar, updatedAtMillis = clock()) }
 
     /** An older wear report: the worn state itself decides, and [reported] only where the earbuds do not answer that. */
@@ -929,6 +929,10 @@ class BudsController(
         if (!wornSilent) readWorn()
     }
 
+    /**
+     * Applies [change] to the settings. [answered] is the key of the setting whose value just
+     * arrived: a reply that comes in after its read timed out still makes the setting available.
+     */
     private fun updateSettings(answered: String? = null, change: (DeviceSettings) -> DeviceSettings) {
         mutable.update {
             val next = change(it.settings)
@@ -978,13 +982,13 @@ class BudsController(
         collectorJob = null
         hostPushJob?.cancel()
         hostPushJob = null
+        wornJob?.cancel()
+        wornJob = null
+        wornSilent = false
         hostCollector.reset()
         old?.close()
     }
 
-        wornJob?.cancel()
-        wornJob = null
-        wornSilent = false
     private companion object {
         const val TAG = "BudsController"
 

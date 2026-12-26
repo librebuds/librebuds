@@ -35,6 +35,7 @@ class FrameRedactorTest {
             Tlv(15, "SKU-B".toByteArray()),
             Tlv(24, budSerials.toByteArray()),
             Tlv(2, "UNKNOWN-FIELD".toByteArray()),
+            Tlv.of(25, 0x17),
             Tlv(27, macWire),
         ),
     ).toFrame()
@@ -71,6 +72,7 @@ class FrameRedactorTest {
         assertEquals("FW 1.0.0.100", info.firmware)
         assertEquals("SKU-A", info.text(10))
         assertEquals("SKU-B", info.text(15))
+        assertEquals(0x17, info.subModelId)
     }
 
     @Test

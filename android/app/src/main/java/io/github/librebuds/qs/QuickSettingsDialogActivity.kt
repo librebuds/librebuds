@@ -108,7 +108,7 @@ private fun QuickSettingsPanel(viewModel: DeviceViewModel, showOffMode: Boolean,
                 )
             }
             if (batteries.isNotEmpty()) {
-                BatteryView(batteries, art)
+                BatteryView(batteries, art, ui.state.profileId, ui.state.subModelId)
             }
             if (ui.state.isConnected && "anc" in ui.state.capabilities) {
                 ControlCenterNoiseControlSegmentedButton(

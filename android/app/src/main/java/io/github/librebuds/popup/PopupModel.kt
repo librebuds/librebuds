@@ -11,14 +11,17 @@ import io.github.librebuds.ui.model.BatteryComponent
 import io.github.librebuds.ui.model.BatteryStatus
 import io.github.librebuds.ui.model.toUiBatteries
 
-/** [profileId] ties the popup to one model, so live state from other connected earbuds is never mixed in. */
-data class PopupModel(val title: String, val art: String, val batteries: List<Battery>, val connected: Boolean, val profileId: String)
+/**
+ * [profileId] ties the popup to one model, so live state from other connected earbuds is never mixed in;
+ * [variant] is the colour the beacon named, if it did.
+ */
+data class PopupModel(val title: String, val art: String, val batteries: List<Battery>, val connected: Boolean, val profileId: String, val variant: Int? = null)
 
 fun popupModel(beacon: Beacon, profile: Profile): PopupModel =
-    popupModel(profile, BudBatteries(left = beacon.left, right = beacon.right, case = beacon.case))
+    popupModel(profile, BudBatteries(left = beacon.left, right = beacon.right, case = beacon.case), beacon.subModelId)
 
 /** The popup for [profile] with the beacon [levels] that are known (left, right, case; any may be missing). */
-fun popupModel(profile: Profile, levels: BudBatteries): PopupModel {
+fun popupModel(profile: Profile, levels: BudBatteries, variant: Int? = null): PopupModel {
     fun ui(component: Int, battery: BeaconBattery?) = battery?.let {
         Battery(component, it.percent, if (it.charging) BatteryStatus.CHARGING else BatteryStatus.NOT_CHARGING)
     }
@@ -27,7 +30,7 @@ fun popupModel(profile: Profile, levels: BudBatteries): PopupModel {
         ui(BatteryComponent.RIGHT, levels.right),
         ui(BatteryComponent.CASE, levels.case),
     )
-    return PopupModel(title = profile.name, art = profile.art, batteries = batteries, connected = false, profileId = profile.id)
+    return PopupModel(title = profile.name, art = profile.art, batteries = batteries, connected = false, profileId = profile.id, variant = variant)
 }
 
 /**
