@@ -189,7 +189,7 @@ class ProfileRegistryTest {
         assertEquals(listOf(0, -1), codes(gestureEntry("freebuds-5", "swipe"), "options"))
     }
 
-    /** Neither has noise control, wear detection or multipoint, and only their apps' external finder locates them. */
+    /** Neither has noise control, wear detection or multipoint; whether they can ring an earbud is not known, so it is not listed. */
     @Test
     fun lowEndModelsListOnlyWhatTheVendorAppOffers() {
         val expected = setOf("battery", "gestures", "equalizer", "lowLatency")
