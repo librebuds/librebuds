@@ -43,8 +43,12 @@ import io.github.librebuds.ui.theme.LibreBudsTheme
 import io.github.librebuds.ui.theme.LocalDesignSystem
 import io.github.librebuds.ui.theme.sectionHeader
 
+/**
+ * A rounded group of rows. Inline, so a change in [content] also runs the loop over its rows: on its own
+ * [content] would only add to a list already drawn, and a row that comes or goes would not show.
+ */
 @Composable
-fun StyledList(
+inline fun StyledList(
     modifier: Modifier = Modifier,
     title: String? = null,
     description: String? = null,
@@ -103,6 +107,7 @@ fun StyledList(
 }
 
 class StyledListScope {
+    @PublishedApi
     internal val items =
         mutableListOf<@Composable (Int, Int) -> Unit>()
 
