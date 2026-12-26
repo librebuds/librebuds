@@ -70,6 +70,8 @@
     <string name="background_link_description">Optional. Lets Android start LibreBuds when %1$s connect, even after the system stopped the app. Android asks you to confirm.</string>
     <string name="background_linked">Linked with Android for background start</string>
     <string name="show_island">Show connection island</string>
+    <string name="automation">Control by other apps</string>
+    <string name="automation_description">For Tasker and similar apps: switch noise control and low latency, and read battery and status. While this is on, any app installed on this phone can do that.</string>
     <string name="demo_mode">Demo mode (restart app)</string>
     <string name="export_diagnostics">Export diagnostics</string>
     <string name="share_diagnostics">Share diagnostics</string>

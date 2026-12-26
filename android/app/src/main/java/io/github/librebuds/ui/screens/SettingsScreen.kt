@@ -36,6 +36,8 @@ fun SettingsScreen(
     onPopupEnabledChange: (Boolean) -> Unit,
     popupStyle: PopupStyle,
     onPopupStyleChange: (PopupStyle) -> Unit,
+    automationEnabled: Boolean,
+    onAutomationEnabledChange: (Boolean) -> Unit,
     overlay: OverlayAccess,
     onOpenAppInfo: () -> Unit,
     demoMode: Boolean,
@@ -92,6 +94,12 @@ fun SettingsScreen(
                     ),
                     enabled = popupEnabled,
                     onClick = { onPopupStyleChange(if (popupStyle == PopupStyle.ISLAND) PopupStyle.CARD else PopupStyle.ISLAND) }
+                )
+                StyledToggle(
+                    label = stringResource(R.string.automation),
+                    description = stringResource(R.string.automation_description),
+                    checked = automationEnabled,
+                    onCheckedChange = onAutomationEnabledChange
                 )
                 // Optional: the service runs without it, but a companion association lets Android start it
                 // from the background in cases a plain Bluetooth broadcast does not.

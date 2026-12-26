@@ -39,6 +39,11 @@ class AppPreferences(context: Context) {
         get() = prefs.getBoolean("show_island", true)
         set(value) = prefs.edit { putBoolean("show_island", value) }
 
+    /** Whether other apps may control the earbuds and follow their state through broadcasts (see the automation package). */
+    var automationEnabled: Boolean
+        get() = prefs.getBoolean("automation_enabled", false)
+        set(value) = prefs.edit { putBoolean("automation_enabled", value) }
+
     /** Whether a case-open beacon may raise the popup; the beacon scan runs only while this is on. */
     var popupEnabled: Boolean
         get() = prefs.getBoolean("popup_enabled", true)

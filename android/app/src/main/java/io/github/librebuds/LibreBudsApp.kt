@@ -6,6 +6,7 @@ import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.os.StrictMode
 import android.provider.Settings
+import io.github.librebuds.automation.AutomationBroadcaster
 import io.github.librebuds.beacon.BeaconScanner
 import io.github.librebuds.bt.AudioProfiles
 import io.github.librebuds.bt.LinkFactory
@@ -88,6 +89,7 @@ class LibreBudsApp : Application() {
         val preferences = AppPreferences(this)
         repository = if (BuildConfig.DEBUG && preferences.demoMode) DemoBudsRepository() else controller
         WidgetUpdater(this, repository, appScope).start()
+        AutomationBroadcaster(this, repository, appScope).start()
         keepAudioConnectionsFresh()
         // A no-op when already registered in this boot; false without BLUETOOTH_SCAN or with Bluetooth off.
         BeaconScanner.ensureStarted(this)

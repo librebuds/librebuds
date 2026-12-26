@@ -60,6 +60,7 @@ fun AppRoot(
     var showOffMode by remember { mutableStateOf(preferences.showOffMode) }
     var showIsland by remember { mutableStateOf(preferences.showIsland) }
     var popupEnabled by remember { mutableStateOf(preferences.popupEnabled) }
+    var automationEnabled by remember { mutableStateOf(preferences.automationEnabled) }
     val context = LocalContext.current
     var demoMode by remember { mutableStateOf(preferences.demoMode) }
     var popupStyle by remember { mutableStateOf(preferences.popupStyle) }
@@ -186,6 +187,11 @@ fun AppRoot(
                         onPopupStyleChange = {
                             popupStyle = it
                             preferences.popupStyle = it
+                        },
+                        automationEnabled = automationEnabled,
+                        onAutomationEnabledChange = {
+                            automationEnabled = it
+                            preferences.automationEnabled = it
                         },
                         overlay = overlay,
                         onOpenAppInfo = { openAppDetailsSettings(context) },
