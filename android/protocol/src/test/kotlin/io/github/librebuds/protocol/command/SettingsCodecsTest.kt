@@ -143,7 +143,7 @@ class SettingsCodecsTest {
     }
 
     @Test
-    fun voiceLanguageIsReadOnly() {
+    fun voiceLanguageRead() {
         assertEquals("0C 02 01 00 02 00 03 00", VoiceLanguage.read().toPayload().toHex())
         val reply = Packet(CommandId(0x0C, 0x02), listOf(Tlv(1, "en-GB".toByteArray()), Tlv(3, "en-GB,pl-PL,de-DE".toByteArray())))
         assertEquals(LanguageInfo("en-GB", listOf("en-GB", "pl-PL", "de-DE")), VoiceLanguage.parse(reply))

@@ -3,6 +3,7 @@ package io.github.librebuds.protocol.profile
 
 import io.github.librebuds.protocol.command.AncMode
 import io.github.librebuds.protocol.command.Feature
+import io.github.librebuds.protocol.command.FeatureSwitch
 import io.github.librebuds.protocol.command.PinchSlot
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -24,6 +25,7 @@ val FEATURE_CAPABILITIES: Map<Feature, String> = mapOf(
     Feature.DROP_DETECTION to "dropDetection",
     Feature.HEAD_CONTROL to "headControl",
     Feature.EAR_TIP to "earTip",
+    Feature.SPATIAL_AUDIO to "spatialAudio",
 )
 
 /** The feature switches the profile lists. */
@@ -54,6 +56,17 @@ fun Profile.pinchSlots(): List<PinchSlotSpec> {
 
 /** Head control's nod and shake actions (`headControl.actions`). */
 fun Profile.headActions(): List<NamedOption> = named(capabilities["headControl"]?.get("actions") as? JsonObject)
+
+/** Spatial audio modes in display order; `spatialAudio.headTracking` = false leaves head tracking out. */
+fun Profile.spatialModes(): List<Int> {
+    val spatial = capabilities["spatialAudio"] ?: return emptyList()
+    val tracking = (spatial["headTracking"] as? JsonPrimitive)?.booleanOrNull == true
+    return listOfNotNull(FeatureSwitch.SPATIAL_OFF, FeatureSwitch.SPATIAL_FIXED, FeatureSwitch.SPATIAL_HEAD_TRACKING.takeIf { tracking })
+}
+
+/** Whether audio priority has to be on stable connection while spatial audio is on (`spatialAudio.stableConnection`). */
+fun Profile.spatialNeedsStableConnection(): Boolean =
+    (capabilities["spatialAudio"]?.get("stableConnection") as? JsonPrimitive)?.booleanOrNull == true
 
 /** The extended equalizer presets with their ten gains (`equalizer.extended`), in the profile's order. */
 fun Profile.extendedPresets(): Map<Int, List<Int>> {
