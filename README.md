@@ -48,7 +48,7 @@ Battery, noise control, gestures, equalizer and a popup when you open the case. 
 
 | Feature | Details |
 | --- | --- |
-| **Popup when the case opens** | A card that slides up with an animation of your model's case opening, in the colour of your earbuds for the colours added so far, or a compact island at the top of the screen. Shows left, right and case battery. |
+| **Popup when the case opens** | A card that slides up with an animation of your model's case opening, in the colour of your earbuds, or a compact island at the top of the screen. Shows left, right and case battery. |
 | **Battery** | Separate levels for the left earbud, right earbud and case, with charging state. Also in a notification while the earbuds are connected, a home screen widget and the quick settings tile. |
 | **Out of the way** | The status bar icon and notification are there only while FreeBuds are connected. The list shows only the earbuds connected right now. |
 | **Noise control** | Off, noise cancellation and awareness, with the levels your model offers (for example Dynamic, Cozy, General, Ultra or Dual-engine). |
@@ -100,6 +100,9 @@ confirmed on a given model are labelled *Experimental* in the app.
 A1 and SE 3 also list gestures, equalizer and low latency. These models use a generic popup animation.
 
 </details>
+
+LibreBuds shows FreeBuds 3, 4, 5, 6 and Pro 2 to Pro 5 in their own colour, which the earbuds report
+themselves. A colour it does not know is shown in white.
 
 | Symbol | Meaning |
 | --- | --- |
