@@ -23,6 +23,19 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class SettingsModelTest {
+    @Test
+    fun aGestureWithAnEmptyOptionsTableIsInCallOnly() {
+        val profile = ProfileRegistry.fromJson(
+            listOf("""{"id":"a","name":"A","capabilities":{"gestures":{"longPress":{"inCall":true,"options":{},"inCallOptions":{"0":"reject","-1":"off"}}}}}"""),
+        ).profiles.single()
+        val press = GestureSetting(left = 3, right = 3, inCall = 0, supported = listOf(3, -1))
+        val state = BudsState(settings = DeviceSettings(gestures = mapOf(Gesture.LONG_PRESS to press)))
+        val control = settingsModel(profile, state).gestures.single()
+        assertNull(control.left)
+        assertNull(control.right)
+        assertEquals(listOf(0, -1), control.inCall?.options?.map { it.code })
+    }
+
     private fun profile(json: String): Profile = ProfileRegistry.fromJson(listOf(json)).profiles.single()
 
     /** Shaped like the shipped FreeBuds 6 profile (inline, so profile updates do not change this test). */

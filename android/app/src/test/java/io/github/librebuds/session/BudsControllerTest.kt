@@ -61,6 +61,32 @@ class BudsControllerTest {
     }
 
     @Test
+    fun connectReadsTheColourVariantAndKeepsTheLastKnownOne() = runTest {
+        val earbuds = FakeEarbuds(variant = 2)
+        val known = mapOf("BB" to 7)
+        val c = BudsController(
+            linkFactory = LinkFactory { earbuds.link() },
+            registry = registry,
+            scope = backgroundScope,
+            clock = { testScheduler.currentTime },
+            knownVariant = known::get,
+        )
+        c.connect("AA", "x")
+        assertEquals(2, c.state.value.subModelId)
+        c.disconnect()
+        assertEquals(2, c.state.value.subModelId)
+        // Not reported this time: the value of these earbuds stays.
+        earbuds.variant = null
+        c.connect("AA", "x")
+        assertEquals(2, c.state.value.subModelId)
+        // Another pair never inherits it, and starts from what is remembered about it.
+        c.connect("BB", "y")
+        assertEquals(7, c.state.value.subModelId)
+        c.connect("CC", "z")
+        assertEquals(null, c.state.value.subModelId)
+    }
+
+    @Test
     fun unknownSkuUsesGenericProfile() = runTest {
         val c = controller(FakeEarbuds(sku = "UNKNOWN1"))
         c.connect("AA:BB:CC:DD:EE:FF", "Renamed buds")

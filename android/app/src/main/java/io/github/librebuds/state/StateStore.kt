@@ -10,7 +10,7 @@ import kotlinx.serialization.json.Json
 
 /**
  * The part of [BudsState] that outlives the process: which earbuds, whether another device held
- * them, the last known battery and noise control, and the model, firmware and serial number read
+ * them, the last known battery and noise control, and the model, colour, firmware and serial number read
  * at the last connect. Settings and hosts are session data and are read again on the next connect.
  */
 @Serializable
@@ -30,6 +30,8 @@ data class PersistedState(
     val model: String? = null,
     val firmware: String? = null,
     val serial: String? = null,
+    /** Colour variant; absent in states saved by older builds. */
+    val subModelId: Int? = null,
 ) {
     @Serializable
     data class PersistedBattery(
@@ -64,6 +66,7 @@ data class PersistedState(
         anc = if (ancModeCode != null && ancLevel != null) AncState(ancModeCode, ancLevel) else null,
         updatedAtMillis = updatedAtMillis,
         device = DeviceSummary(model, firmware, serial),
+        subModelId = subModelId,
     )
 
     private fun keepsTakeOver(audioUp: (String) -> Boolean, currentBootCount: Int?): Boolean {
@@ -94,6 +97,7 @@ data class PersistedState(
             model = state.device?.model,
             firmware = state.device?.firmware,
             serial = state.device?.serial,
+            subModelId = state.subModelId,
         )
 
         /** Null for anything but a well-formed state of the current [VERSION]: a fresh start, never a crash. */

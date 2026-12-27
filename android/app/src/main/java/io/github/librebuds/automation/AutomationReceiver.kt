@@ -41,6 +41,9 @@ class AutomationReceiver : BroadcastReceiver() {
     private suspend fun handle(app: LibreBudsApp, request: AutomationRequest) {
         val deadline = SystemClock.elapsedRealtime() + ANSWER_MILLIS
         if (request !is AutomationRequest.Invalid) awaitLink(app)
+        // Not every model reports a change of the worn state by itself. Kept short: a connect that is still
+        // reading its settings must not hold up the answer.
+        if (request == AutomationRequest.GetState) withTimeoutOrNull(WORN_MILLIS) { app.repository.refreshInEar() }
         val state = app.repository.state.value
         when (request) {
             AutomationRequest.GetState -> sendAutomation(app, ACTION_STATE, stateExtras(state) + (EXTRA_TRIGGER to TRIGGER_REQUEST))
@@ -82,5 +85,8 @@ class AutomationReceiver : BroadcastReceiver() {
 
         /** The whole answer, below the 10 s Android allows a receiver for a foreground broadcast. */
         const val ANSWER_MILLIS = 9_000L
+
+        /** How long a state request waits for the worn state before it answers with the last known one. */
+        const val WORN_MILLIS = 1_500L
     }
 }

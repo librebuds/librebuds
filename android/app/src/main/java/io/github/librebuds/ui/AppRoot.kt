@@ -26,6 +26,7 @@ import io.github.librebuds.popup.demoPopupModel
 import io.github.librebuds.service.BudsService
 import io.github.librebuds.state.AppPreferences
 import io.github.librebuds.state.DEMO_ADDRESS
+import io.github.librebuds.state.PairHistory
 import io.github.librebuds.ui.screens.DeviceScreen
 import io.github.librebuds.ui.screens.HomeScreen
 import io.github.librebuds.ui.screens.MultipointScreen
@@ -66,8 +67,11 @@ fun AppRoot(
     val context = LocalContext.current
     var demoMode by remember { mutableStateOf(preferences.demoMode) }
     var popupStyle by remember { mutableStateOf(preferences.popupStyle) }
-    val detection = rememberDetection()
     val ui by viewModel.ui.collectAsStateWithLifecycle()
+    // Read again when the controller learned a colour or moved to another pair, which no broadcast announces.
+    val detected = rememberDetection()
+    val variants = remember(detected, ui.state.address, ui.state.subModelId) { PairHistory(context).variants() }
+    val detection = detected.copy(variants = variants)
     val registry = remember { LibreBudsApp.from(context).registry }
     val showDemo = BuildConfig.DEBUG && demoMode
     val profileOf = { id: String -> registry.profiles.firstOrNull { it.id == id } }
@@ -80,7 +84,7 @@ fun AppRoot(
         rowOf(address) ?: detection.buds.firstOrNull { it.address.equals(address, ignoreCase = true) }?.let { bud ->
             val profile = profileOf(bud.profileId)
             PairRow(bud.address, bud.name, bud.model, connected = false, battery = null, label = labels[bud.address] ?: bud.name,
-                art = profile?.art ?: "generic", profileId = profile?.id)
+                art = profile?.art ?: "generic", profileId = profile?.id, variant = variantOf(bud.address, detection, ui.state))
         }
     }
     var stack by rememberSaveable(stateSaver = BackStackSaver) {
@@ -210,7 +214,7 @@ fun AppRoot(
                         onShowTestPopup = {
                             val app = LibreBudsApp.from(context)
                             demoPopupModel(app.registry)?.let { model ->
-                                PopupPresenter.show(app, model, artFor(model.profileId, model.art))
+                                PopupPresenter.show(app, model, artFor(model.profileId, model.art, variant = model.variant))
                             }
                         },
                         companionPair = selected?.takeIf { it.address != DEMO_ADDRESS }?.label,

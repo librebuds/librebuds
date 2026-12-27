@@ -199,4 +199,18 @@ class PairsTest {
         // Greyed rows say nothing about not being connected; the grey does.
         assertEquals("FreeBuds 6", pairDescriptionText("FreeBuds 6", null))
     }
+
+    @Test
+    fun rowsShowTheColourOfTheirOwnPair() {
+        val live = BudsState(link = LinkState.CONNECTED, address = address.lowercase(), subModelId = 2)
+        val remembered = detection(connected = true).copy(variants = mapOf(address to 7))
+        fun variant(detection: Detection, state: BudsState) = pairRows(detection, state, showDemo = false, profileOf = noProfiles).single().variant
+
+        assertEquals(2, variant(remembered, live))
+        // Without a control link, or while the controller holds another pair, the last known colour stays.
+        assertEquals(7, variant(remembered, BudsState()))
+        assertEquals(7, variant(remembered, live.copy(address = "11:22:33:44:55:66")))
+        assertEquals(7, variant(remembered, live.copy(subModelId = null)))
+        assertNull(variant(detection(connected = true), live.copy(address = "11:22:33:44:55:66")))
+    }
 }

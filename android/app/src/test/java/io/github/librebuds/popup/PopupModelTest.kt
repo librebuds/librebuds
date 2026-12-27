@@ -37,6 +37,13 @@ class PopupModelTest {
     }
 
     @Test
+    fun popupKnowsTheColourBeforeAnyConnection() {
+        assertEquals(2, popupModel(FdeeBeacon.parse("01 01 01 03 00 01 55 04 02".hexToBytes())!!, profile).variant)
+        assertEquals(null, popupModel(FdeeBeacon.parse("01 01 01 03 00 01 55".hexToBytes())!!, profile).variant)
+        assertEquals(0x17, popupModel(profile, BudBatteries(), variant = 0x17).variant)
+    }
+
+    @Test
     fun popupModelFromBeaconWithoutBattery() {
         val beacon = FdeeBeacon.parse("01 01 01 03 00 01 55".hexToBytes())!!
         assertTrue(popupModel(beacon, profile).batteries.isEmpty())

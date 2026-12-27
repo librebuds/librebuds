@@ -22,6 +22,9 @@ class DeviceInfo(val fields: Map<Int, ByteArray>) {
     val macAddress: String?
         get() = fields[27]?.takeIf { it.size == 6 }?.reversedArray()?.joinToString(":") { "%02X".format(it.u8()) }
 
+    /** Colour variant of this pair (the beacon's subModelId), or null when not reported. */
+    val subModelId: Int? get() = fields[25]?.takeIf { it.size == 1 }?.get(0)?.u8()
+
     fun text(type: Int): String? =
         fields[type]?.toString(Charsets.UTF_8)?.trimEnd('\u0000')?.trim()?.takeIf { it.isNotEmpty() }
 }
@@ -29,7 +32,7 @@ class DeviceInfo(val fields: Map<Int, ByteArray>) {
 /** Device information query (01/07). */
 object DeviceInfoCommand {
     val GET = CommandId(0x01, 0x07)
-    val REQUESTED_TYPES = intArrayOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 24, 27)
+    val REQUESTED_TYPES = intArrayOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 24, 25, 27)
 
     fun request(): Packet = Packet.read(GET, *REQUESTED_TYPES)
 

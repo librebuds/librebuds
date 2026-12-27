@@ -26,26 +26,9 @@ BANNED_FILE_GLOBS = [
     "drawable*/noise_cancellation.png",
     "drawable*/transparency.png",
 ]
-# Our own case-opening clips for the card popup (LibreBuds original artwork, see NOTICE) are the only
-# videos allowed. Exact paths, relative to android/app/src.
-ALLOWED_FILES = [
-    "main/res/raw/popup_freebuds_3_light.mp4",
-    "main/res/raw/popup_freebuds_3_dark.mp4",
-    "main/res/raw/popup_freebuds_4_light.mp4",
-    "main/res/raw/popup_freebuds_4_dark.mp4",
-    "main/res/raw/popup_freebuds_5_light.mp4",
-    "main/res/raw/popup_freebuds_5_dark.mp4",
-    "main/res/raw/popup_freebuds_6_light.mp4",
-    "main/res/raw/popup_freebuds_6_dark.mp4",
-    "main/res/raw/popup_freebuds_pro_2_light.mp4",
-    "main/res/raw/popup_freebuds_pro_2_dark.mp4",
-    "main/res/raw/popup_freebuds_pro_3_light.mp4",
-    "main/res/raw/popup_freebuds_pro_3_dark.mp4",
-    "main/res/raw/popup_freebuds_pro_4_light.mp4",
-    "main/res/raw/popup_freebuds_pro_4_dark.mp4",
-    "main/res/raw/popup_freebuds_pro_5_light.mp4",
-    "main/res/raw/popup_freebuds_pro_5_dark.mp4",
-]
+# The case-opening clips for the card popup (see NOTICE) are the only videos allowed: one light and one
+# dark clip per model, or per model and colour variant. Matched against the path below android/app/src.
+ALLOWED_CLIP = re.compile(r"main/res/raw/popup_freebuds_(?:pro_)?[0-9](?:_[0-9a-f]{2})?_(?:light|dark)\.mp4")
 # XML numeric character references pointing into the SF Symbols private-use ranges (hex or decimal).
 NUMERIC_CHAR_REF = re.compile(r"&#(x[0-9a-fA-F]+|[0-9]+);")
 HEADER_MARKERS = ("LibreBuds contributors", "LibrePods contributors")
@@ -60,7 +43,7 @@ def main() -> int:
     for pattern in BANNED_FILE_GLOBS:
         for path in sorted(ROOT.rglob(pattern)):
             relative = path.relative_to(ROOT).as_posix()
-            if path.is_file() and relative not in ALLOWED_FILES:
+            if path.is_file() and not ALLOWED_CLIP.fullmatch(relative):
                 problems.append(f"{path}: banned file matches {pattern!r}")
     for path in sorted(ROOT.rglob("*")):
         if path.suffix not in {".kt", ".xml"} or not path.is_file():

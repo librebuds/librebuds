@@ -128,6 +128,8 @@
     <string name="gesture_song_id">Identify song</string>
     <string name="gesture_record">Record</string>
     <string name="gesture_volume">Adjust volume</string>
+    <string name="gesture_volume_up">Volume up</string>
+    <string name="gesture_volume_down">Volume down</string>
     <string name="noise_cycle_off_on">Off and noise cancellation</string>
     <string name="noise_cycle_off_on_awareness">Off, noise cancellation and awareness</string>
     <string name="noise_cycle_on_awareness">Noise cancellation and awareness</string>

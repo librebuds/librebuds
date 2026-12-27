@@ -19,7 +19,7 @@ import io.github.librebuds.protocol.frame.LinkFrame
  * read that may hold several frames or part of one. Every CRC-valid link frame found in the stream
  * is parsed (fragments are joined into their message first) and, for the commands below, patched
  * in place. Hidden values become 'X' bytes of the same length: every 01/07 field except the
- * allowlisted versions and model codes (3, 7, 10, 15) and the address (27), so the serial (9)
+ * allowlisted versions, model codes and colour variant (3, 7, 10, 15, 25) and the address (27), so the serial (9)
  * and the earbud serials (24) never leave; the 2B/31 host name (9); 2B/36 records other than
  * 1- or 2-byte codes, since that push is not documented; and 2B/B4 records longer than two bytes
  * except the status, since they hold the batteries' serial numbers or a phone's address. Each address (01/07 TLV 27, 2B/31 TLV 4,
@@ -174,8 +174,8 @@ object FrameRedactor {
 
     private enum class Rule { KEEP, HIDE, MAC }
 
-    /** 01/07 fields exported as they are: platform/hardware (3), firmware (7) and the model codes (10, 15). */
-    private val DEVICE_INFO_KEPT = setOf(3, 7, 10, 15)
+    /** 01/07 fields exported as they are: platform/hardware (3), firmware (7), the model codes (10, 15) and the colour variant (25). */
+    private val DEVICE_INFO_KEPT = setOf(3, 7, 10, 15, 25)
 
     private fun rule(id: CommandId, type: Int, size: Int): Rule = when (id) {
         DeviceInfoCommand.GET -> when (type) {

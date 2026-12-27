@@ -48,7 +48,7 @@ Battery, noise control, gestures, equalizer and a popup when you open the case. 
 
 | Feature | Details |
 | --- | --- |
-| **Popup when the case opens** | A card that slides up with an animation of your model's case opening, or a compact island at the top of the screen. Shows left, right and case battery. |
+| **Popup when the case opens** | A card that slides up with an animation of your model's case opening, in the colour of your earbuds, or a compact island at the top of the screen. Shows left, right and case battery. |
 | **Battery** | Separate levels for the left earbud, right earbud and case, with charging state. Also in a notification while the earbuds are connected, a home screen widget and the quick settings tile. |
 | **Out of the way** | The status bar icon and notification are there only while FreeBuds are connected. The list shows only the earbuds connected right now. |
 | **Noise control** | Off, noise cancellation and awareness, with the levels your model offers (for example Dynamic, Cozy, General, Ultra or Dual-engine). |
@@ -57,6 +57,8 @@ Battery, noise control, gestures, equalizer and a popup when you open the case. 
 | **Equalizer** | Built-in presets and up to three custom presets with a 10-band editor. |
 | **Find earbuds** | Play a sound on the left or right earbud. |
 | **Sound** | Low latency mode, sound quality priority, pickup mode and voice prompt language. |
+| **Spatial audio** | Processed by the earbuds: off, fixed or head tracking, with a choice of room, on models that report it. On FreeBuds Pro 5 it needs the stable connection priority; the app asks before switching it. |
+| **Case and battery** | Charging case sounds on or off, and the charge cycles of each earbud, on models that report them. |
 | **Multipoint** | Turn dual connection on or off, see the connected devices, pick the preferred one, connect or disconnect them. |
 | **More settings** | Wear detection, single-earbud noise cancelling, adaptive volume, conversation awareness, ear tip type, drop detection, rest reminders and HD calls, depending on the model. |
 | **Quick settings tile** | Battery at a glance and noise control from the notification shade. |
@@ -81,6 +83,7 @@ confirmed on a given model are labelled *Experimental* in the app.
 | FreeBuds Pro 4 | ✅ Tested on hardware | Full | Model animation |
 | FreeBuds 4 | ✅ Tested on hardware | Full | Model animation |
 | FreeBuds 3 | ✅ Tested on hardware | Battery, noise control | Model animation |
+| FreeBuds Neo | 🟡 Expected to work | Battery, noise control, wear detection, gestures, equalizer, multipoint | Generic animation |
 
 <details>
 <summary>🟡 <b>Other models with basic support</b> (battery and noise control, expected to work)</summary>
@@ -89,16 +92,19 @@ confirmed on a given model are labelled *Experimental* in the app.
 
 | Family | Models |
 | --- | --- |
-| FreeBuds | 3i, 4i, 4E, 4E (no ANC, battery only), 5i, 6i, 7, 7i, Pro, Pro 2+, Neo, Studio |
-| FreeBuds SE | SE, SE 2, SE 4 ANC, SE 5 MAX |
+| FreeBuds | 3i, 4i, 4E, 4E (no ANC, battery only), 5i, 6i, 7, 7i, A1 (no ANC), Pro, Pro 2+, Studio |
+| FreeBuds SE | SE, SE 2, SE 3 (no ANC), SE 4 ANC, SE 5 MAX |
 | FreeBuds Lipstick | Lipstick, Lipstick 2 |
 | FreeClip and FreeArc | FreeClip, FreeClip 2, FreeClip 2 (Collector's Edition), FreeArc |
 | FreeLace | FreeLace, FreeLace Pro, FreeLace Pro 2 |
 | Other | W Buds, W Buds 2, Eyewear, Eyewear 2 |
 
-These models use a generic popup animation.
+A1 and SE 3 also list gestures, equalizer and low latency. These models use a generic popup animation.
 
 </details>
+
+LibreBuds shows FreeBuds 3, 4, 5, 6 and Pro 2 to Pro 5 in their own colour, which the earbuds report
+themselves. A colour it does not know is shown in white.
 
 | Symbol | Meaning |
 | --- | --- |
@@ -183,7 +189,9 @@ and sends none. Tested with Tasker 6.7.9 and FreeBuds 6.
 | `charging_left`, `charging_right`, `charging_case` | `true` or `false` |
 | `noise_control` | `off`, `noise_cancellation` or `awareness` |
 
-`in_ear` is there only once the earbuds have reported it, which not every model does.
+`in_ear` is `true` when at least one earbud is worn. An earbud held in the hand can count as worn. It is
+there only once the earbuds have reported it. Some models do not report every change by themselves, so
+send `GET_STATE` when you need the current value.
 
 `io.github.librebuds.automation.RESULT` answers each `SET_` command.
 

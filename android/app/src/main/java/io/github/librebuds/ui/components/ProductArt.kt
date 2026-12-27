@@ -10,7 +10,8 @@ import io.github.librebuds.ui.model.BatteryPart
  * buds for anything else (including "generic" and unknown shapes). A few profiles instead get their
  * own render, keyed by profile id in [MODEL_OVERRIDES]; the shape is then ignored for that profile.
  * [bud], [part], [thumbnail] and [case] all fall back to the shape-based render when [profileId] is
- * null or has no entry in [MODEL_OVERRIDES].
+ * null or has no entry in [MODEL_OVERRIDES]. The `variant` they take is the pair's colour: a colour with
+ * its own pictures in [ColourVariants] comes before the model's standard render.
  *
  * The battery view art (left bud, right bud, case) shares one canvas and one bottom baseline, so the
  * three columns line up whatever the model. Each product is fitted to the canvas on its own, so the
@@ -76,10 +77,14 @@ object ProductArt {
         ),
     )
 
+    /** The pair's own colour when there are pictures of it, else the model's standard picture; null for models without either. */
+    private fun modelArt(profileId: String?, variant: Int?): ModelArt? =
+        ColourVariants.find(profileId, variant)?.let { ModelArt(it.left, it.right, it.thumbnail, it.case) } ?: MODEL_OVERRIDES[profileId]
+
     /** One earbud above its battery ring, the same canvas and baseline as [case]. */
     @DrawableRes
-    fun bud(left: Boolean, shape: String, profileId: String? = null): Int {
-        val model = profileId?.let { MODEL_OVERRIDES[it] }
+    fun bud(left: Boolean, shape: String, profileId: String? = null, variant: Int? = null): Int {
+        val model = modelArt(profileId, variant)
         if (model != null) return if (left) model.left else model.right
         return when {
             shape == "stem" && left -> R.drawable.battery_bud_left_stem
@@ -91,20 +96,20 @@ object ProductArt {
 
     /** The picture for one slot of the battery view. */
     @DrawableRes
-    fun part(part: BatteryPart, shape: String, profileId: String? = null): Int = when (part) {
-        BatteryPart.LEFT -> bud(true, shape, profileId)
-        BatteryPart.RIGHT -> bud(false, shape, profileId)
-        BatteryPart.CASE -> case(profileId)
+    fun part(part: BatteryPart, shape: String, profileId: String? = null, variant: Int? = null): Int = when (part) {
+        BatteryPart.LEFT -> bud(true, shape, profileId, variant)
+        BatteryPart.RIGHT -> bud(false, shape, profileId, variant)
+        BatteryPart.CASE -> case(profileId, variant)
     }
 
     /** Small earbuds for a pair switcher row, cropped tight for a tile. */
     @DrawableRes
-    fun thumbnail(shape: String, profileId: String? = null): Int =
-        profileId?.let { MODEL_OVERRIDES[it]?.thumbnail }
+    fun thumbnail(shape: String, profileId: String? = null, variant: Int? = null): Int =
+        modelArt(profileId, variant)?.thumbnail
             ?: if (shape == "stem") R.drawable.thumb_buds_stem else R.drawable.thumb_buds_round
 
     /** The case, the same canvas and baseline as [bud]. Shapeless: only [profileId] can override it. */
     @DrawableRes
-    fun case(profileId: String? = null): Int =
-        profileId?.let { MODEL_OVERRIDES[it]?.case } ?: R.drawable.battery_case
+    fun case(profileId: String? = null, variant: Int? = null): Int =
+        modelArt(profileId, variant)?.case ?: R.drawable.battery_case
 }

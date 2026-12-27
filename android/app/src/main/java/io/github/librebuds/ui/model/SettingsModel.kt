@@ -272,7 +272,9 @@ private fun gestureControls(profile: Profile, state: BudsState): List<GestureCon
             if (press != null && press.left != SWITCH_NOISE_CONTROL && press.right != SWITCH_NOISE_CONTROL) return@mapNotNull null
         }
         val group = if (gesture == Gesture.NOISE_CYCLE) OptionGroup.NOISE_CYCLE else OptionGroup.GESTURE
-        val all = accepted(options(entry.table("options"), setting.supported), setting.supported)
+        // An empty table is not a missing one: the gesture does something during calls only.
+        val inCallOnly = entry.table("options")?.isEmpty() == true
+        val all = if (inCallOnly) emptyList() else accepted(options(entry.table("options"), setting.supported), setting.supported)
         // Never offer a cycle through a noise-control mode the profile does not list.
         val offered = if (gesture == Gesture.NOISE_CYCLE) {
             val modes = profile.ancModes().toSet()
@@ -357,6 +359,8 @@ fun optionLabelRes(group: OptionGroup, key: String?): Int? = when (group) {
         "song_id" -> R.string.gesture_song_id
         "record" -> R.string.gesture_record
         "volume" -> R.string.gesture_volume
+        "volume_up" -> R.string.gesture_volume_up
+        "volume_down" -> R.string.gesture_volume_down
         "answer_end" -> R.string.gesture_answer_end
         else -> null
     }

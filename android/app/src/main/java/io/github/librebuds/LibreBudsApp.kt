@@ -24,6 +24,7 @@ import io.github.librebuds.state.BudsRepository
 import io.github.librebuds.state.BudsState
 import io.github.librebuds.state.DemoBudsRepository
 import io.github.librebuds.state.LinkState
+import io.github.librebuds.state.PairHistory
 import io.github.librebuds.state.PersistedState
 import io.github.librebuds.state.StateStore
 import io.github.librebuds.widget.WidgetUpdater
@@ -72,6 +73,7 @@ class LibreBudsApp : Application() {
         registry = ProfileAssets.load(this)
         val adapter = getSystemService(BluetoothManager::class.java)?.adapter
         val stateStore = StateStore(this)
+        val pairHistory = PairHistory(this)
         val bootCount = readBootCount()
         controller = BudsController(
             linkFactory = adapter?.let(::RfcommLinkFactory) ?: LinkFactory { throw IOException("No Bluetooth adapter") },
@@ -84,8 +86,10 @@ class LibreBudsApp : Application() {
             // A stored take-over is kept for now and settled in keepAudioConnectionsFresh().
             // A take-over saved in an earlier boot is dropped right here (bootCount differs).
             initial = stateStore.load()?.toBudsState(audioUp = { true }, currentBootCount = bootCount) ?: BudsState(),
+            knownVariant = { address -> pairHistory.variants()[address.uppercase()] },
         )
         persistState(stateStore, bootCount)
+        rememberVariants(pairHistory)
         val preferences = AppPreferences(this)
         repository = if (BuildConfig.DEBUG && preferences.demoMode) DemoBudsRepository() else controller
         WidgetUpdater(this, repository, appScope).start()
@@ -109,6 +113,15 @@ class LibreBudsApp : Application() {
                 .distinctUntilChanged()
                 .debounce(SAVE_DEBOUNCE_MILLIS)
                 .collect(store::save)
+        }
+    }
+
+    /** Keeps each pair's colour variant, for when the controller talks to another pair or to none. */
+    private fun rememberVariants(history: PairHistory) {
+        appScope.launch {
+            controller.state.map { it.address to it.subModelId }.distinctUntilChanged().collect { (address, variant) ->
+                if (address != null && variant != null) history.recordVariant(address, variant)
+            }
         }
     }
 

@@ -328,7 +328,7 @@ class BudsService : Service() {
         // Removed at once (no close animation) when a case-open popup arrives, so they never overlap.
         ConnectionIslandSlot.register(isOpen = { islandHost.islandOpen }, close = { window.forceClose() })
         val shape = LibreBudsApp.from(this).registry.profiles.firstOrNull { it.id == state.profileId }?.art ?: "generic"
-        window.show(state.name ?: getString(R.string.app_name), islandBatteryLevel(state.battery), islandHost, ProductArt.thumbnail(shape, state.profileId))
+        window.show(state.name ?: getString(R.string.app_name), islandBatteryLevel(state.battery), islandHost, ProductArt.thumbnail(shape, state.profileId, state.subModelId))
     }
 
     private val islandHost = object : IslandHost {
